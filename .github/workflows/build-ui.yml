@@ -314,6 +314,175 @@ jobs:
            /** Tag for logs. */
            private const val TAG = "ActionExecutor"
            /** Waiting delay after a start activity to avoid overflowing the system. */
+          diff --git a/core/ui/src/main/java/com/buzbuz/smartautoclicker/core/ui/overlays/menu/OverlayMenu.kt b/core/ui/src/main/java/com/buzbuz/smartautoclicker/core/ui/overlays/menu/OverlayMenu.kt
+          index d01a9a0..13cd6dc 100644
+          --- a/core/ui/src/main/java/com/buzbuz/smartautoclicker/core/ui/overlays/menu/OverlayMenu.kt
+          +++ b/core/ui/src/main/java/com/buzbuz/smartautoclicker/core/ui/overlays/menu/OverlayMenu.kt
+          @@ -30,6 +30,7 @@ import android.view.View.MeasureSpec
+           import android.view.ViewGroup
+           import android.view.WindowManager
+           import android.widget.ImageButton
+          +import android.widget.LinearLayout
+           
+           import androidx.annotation.CallSuper
+           import androidx.annotation.IdRes
+          @@ -442,6 +443,12 @@ abstract class OverlayMenu(
+               }
+           
+               private fun forceWindowResize() {
+          +        // The size computation below only works for vertical menus.
+          +        if ((buttonsContainer as? LinearLayout)?.orientation == LinearLayout.HORIZONTAL) {
+          +            onNewWindowSize(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT)
+          +            return
+          +        }
+          +
+                   buttonsContainer.measure(MeasureSpec.EXACTLY, MeasureSpec.EXACTLY)
+           
+                   // Get the height of all children + the padding
+          diff --git a/feature/floating-menu/src/main/res/layout/overlay_menu.xml b/feature/floating-menu/src/main/res/layout/overlay_menu.xml
+          index c2838cb..9890fc0 100644
+          --- a/feature/floating-menu/src/main/res/layout/overlay_menu.xml
+          +++ b/feature/floating-menu/src/main/res/layout/overlay_menu.xml
+          @@ -26,6 +26,8 @@
+               <androidx.cardview.widget.CardView
+                   android:id="@+id/menu_background"
+                   style="@style/AppTheme.Overlay.FloatingMenu.CardView"
+          +        app:cardBackgroundColor="#F2101B33"
+          +        app:cardCornerRadius="4dp"
+                   android:animateLayoutChanges="true"
+                   tools:viewBindingIgnore="true">
+           
+          @@ -37,6 +39,12 @@
+                       <LinearLayout
+                           android:id="@+id/menu_items"
+                           style="@style/AppTheme.Overlay.FloatingMenu.LayoutButtons"
+          +                android:orientation="horizontal"
+          +                android:gravity="center_vertical"
+          +                android:paddingStart="2dp"
+          +                android:paddingEnd="2dp"
+          +                android:paddingTop="1dp"
+          +                android:paddingBottom="1dp"
+                           app:layout_constraintStart_toStartOf="parent"
+                           app:layout_constraintTop_toTopOf="parent"
+                           app:layout_constraintBottom_toBottomOf="parent"
+          @@ -46,24 +54,40 @@
+                           <ImageButton
+                               android:id="@+id/btn_play"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_play_arrow"
+                               android:contentDescription="@string/content_desc_play_pause_scenario" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_stop"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_stop"
+                               android:contentDescription="@string/content_desc_stop_clicker" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_click_list"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_settings_filled"
+                               android:contentDescription="@string/content_desc_open_event_list" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_move"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_move"
+                               android:contentDescription="@string/content_desc_move_menu" />
+           
+          diff --git a/feature/scenario-config-dumb/src/main/res/layout/overlay_dumb_main_menu.xml b/feature/scenario-config-dumb/src/main/res/layout/overlay_dumb_main_menu.xml
+          index 83f0459..3c5e649 100644
+          --- a/feature/scenario-config-dumb/src/main/res/layout/overlay_dumb_main_menu.xml
+          +++ b/feature/scenario-config-dumb/src/main/res/layout/overlay_dumb_main_menu.xml
+          @@ -26,6 +26,8 @@
+               <androidx.cardview.widget.CardView
+                   android:id="@+id/menu_background"
+                   style="@style/AppTheme.Overlay.FloatingMenu.CardView"
+          +        app:cardBackgroundColor="#F2101B33"
+          +        app:cardCornerRadius="4dp"
+                   android:animateLayoutChanges="true"
+                   tools:viewBindingIgnore="true">
+           
+          @@ -37,6 +39,12 @@
+                       <LinearLayout
+                           android:id="@+id/menu_items"
+                           style="@style/AppTheme.Overlay.FloatingMenu.LayoutButtons"
+          +                android:orientation="horizontal"
+          +                android:gravity="center_vertical"
+          +                android:paddingStart="2dp"
+          +                android:paddingEnd="2dp"
+          +                android:paddingTop="1dp"
+          +                android:paddingBottom="1dp"
+                           app:layout_constraintStart_toStartOf="parent"
+                           app:layout_constraintTop_toTopOf="parent"
+                           app:layout_constraintBottom_toBottomOf="parent"
+          @@ -46,30 +54,50 @@
+                           <ImageButton
+                               android:id="@+id/btn_play"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_play_arrow"
+                               android:contentDescription="@string/content_desc_play_pause_scenario" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_stop"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_stop"
+                               android:contentDescription="@string/content_desc_stop_clicker" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_show_actions"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_show_path"
+                               android:contentDescription="@string/content_desc_show_actions" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_action_list"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_settings_filled"
+                               android:contentDescription="@string/content_desc_open_action_list" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_move"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="28dp"
+          +                    android:layout_height="28dp"
+          +                    android:padding="3dp"
+          +                    android:scaleType="fitCenter"
+                               android:src="@drawable/ic_move"
+                               android:contentDescription="@string/content_desc_move_menu" />
+           
           diff --git a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt b/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt
           index f304ce3..3bf3f05 100644
           --- a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt
@@ -521,10 +690,10 @@ jobs:
           +}
           diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt
           new file mode 100644
-          index 0000000..eb7bd9c
+          index 0000000..569a7d9
           --- /dev/null
           +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt
-          @@ -0,0 +1,66 @@
+          @@ -0,0 +1,85 @@
           +/*
           + * Copyright (C) 2026 Tool TQM, GPL-3.0
           + *
@@ -580,17 +749,36 @@ jobs:
           +    // Set the listener here so a wrong key does not close the dialog.
           +    dialog.setOnShowListener {
           +        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-          +            if (input.text.toString().trim() == keyForDate(day, month).toString()) {
-          +                preferences.edit().putString("unlocked_date", today).apply()
+          +            val time = System.currentTimeMillis()
+          +            val wait = preferences.getLong("locked_until", 0L) - time
+          +
+          +            if (wait > 0) {
+          +                input.error = lockedMessage(wait)
+          +            } else if (input.text.toString().trim() == keyForDate(day, month).toString()) {
+          +                preferences.edit().putString("unlocked_date", today).remove("failures").apply()
           +                dialog.dismiss()
           +            } else {
-          +                input.error = "Sai key"
+          +                val failures = preferences.getInt("failures", 0) + 1
+          +                input.text.clear()
+          +                if (failures >= MAX_FAILURES) {
+          +                    preferences.edit().putLong("locked_until", time + LOCK_DURATION_MS).remove("failures").apply()
+          +                    input.error = lockedMessage(LOCK_DURATION_MS)
+          +                } else {
+          +                    preferences.edit().putInt("failures", failures).apply()
+          +                    input.error = "Sai key, còn ${MAX_FAILURES - failures} lần"
+          +                }
           +            }
           +        }
           +    }
           +
           +    dialog.show()
           +}
+          +
+          +private fun lockedMessage(waitMs: Long): String =
+          +    "Đã khóa, thử lại sau ${(waitMs + 59_999) / 60_000} phút"
+          +
+          +private const val MAX_FAILURES = 5
+          +private const val LOCK_DURATION_MS = 3_600_000L
           diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt
           index 1b50d84..f45ee9e 100644
           --- a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt
@@ -603,6 +791,93 @@ jobs:
            
                    scenarioViewModel.stopScenario()
            
+          diff --git a/smartautoclicker/src/main/res/drawable/ic_tqm_background.xml b/smartautoclicker/src/main/res/drawable/ic_tqm_background.xml
+          new file mode 100644
+          index 0000000..31ef71b
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/res/drawable/ic_tqm_background.xml
+          @@ -0,0 +1,4 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<shape xmlns:android="http://schemas.android.com/apk/res/android">
+          +    <gradient android:angle="315" android:startColor="#2563EB" android:endColor="#0B1437" />
+          +</shape>
+          diff --git a/smartautoclicker/src/main/res/drawable/ic_tqm_foreground.xml b/smartautoclicker/src/main/res/drawable/ic_tqm_foreground.xml
+          new file mode 100644
+          index 0000000..0d44c6d
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/res/drawable/ic_tqm_foreground.xml
+          @@ -0,0 +1,43 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<vector xmlns:android="http://schemas.android.com/apk/res/android"
+          +    android:width="108dp"
+          +    android:height="108dp"
+          +    android:viewportWidth="108"
+          +    android:viewportHeight="108">
+          +    <path
+          +        android:pathData="M38,39a4,4 0 1,0 8,0a4,4 0 1,0 -8,0"
+          +        android:fillColor="#5EEAD4" />
+          +    <path
+          +        android:pathData="M33,39a9,9 0 1,0 18,0a9,9 0 1,0 -18,0"
+          +        android:strokeColor="#5EEAD4"
+          +        android:strokeWidth="2"
+          +        android:strokeLineCap="round"
+          +        android:strokeLineJoin="round" />
+          +    <path
+          +        android:pathData="M62,39a4,4 0 1,0 8,0a4,4 0 1,0 -8,0"
+          +        android:fillColor="#5EEAD4" />
+          +    <path
+          +        android:pathData="M57,39a9,9 0 1,0 18,0a9,9 0 1,0 -18,0"
+          +        android:strokeColor="#5EEAD4"
+          +        android:strokeWidth="2"
+          +        android:strokeLineCap="round"
+          +        android:strokeLineJoin="round" />
+          +    <path
+          +        android:pathData="M28,57H41M34.5,57V74"
+          +        android:strokeColor="#FFFFFF"
+          +        android:strokeWidth="4.5"
+          +        android:strokeLineCap="round"
+          +        android:strokeLineJoin="round" />
+          +    <path
+          +        android:pathData="M45.0,65.5a8.5,8.5 0 1,0 17.0,0a8.5,8.5 0 1,0 -17.0,0M56,69L62,76"
+          +        android:strokeColor="#FFFFFF"
+          +        android:strokeWidth="4.5"
+          +        android:strokeLineCap="round"
+          +        android:strokeLineJoin="round" />
+          +    <path
+          +        android:pathData="M67,74V57L73.5,66L80,57V74"
+          +        android:strokeColor="#FFFFFF"
+          +        android:strokeWidth="4.5"
+          +        android:strokeLineCap="round"
+          +        android:strokeLineJoin="round" />
+          +</vector>
+          diff --git a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          index c1b8b8f..3c79c37 100644
+          --- a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          +++ b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          @@ -1,6 +1,6 @@
+           <?xml version="1.0" encoding="utf-8"?>
+           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+          -    <background android:drawable="@color/primary"/>
+          -    <foreground android:drawable="@drawable/ic_smart_auto_clicker_foreground"/>
+          +    <background android:drawable="@drawable/ic_tqm_background"/>
+          +    <foreground android:drawable="@drawable/ic_tqm_foreground"/>
+               <monochrome android:drawable="@drawable/ic_smart_auto_clicker_monochrome"/>
+           </adaptive-icon>
+          \ No newline at end of file
+          diff --git a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          index c1b8b8f..3c79c37 100644
+          --- a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          +++ b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          @@ -1,6 +1,6 @@
+           <?xml version="1.0" encoding="utf-8"?>
+           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+          -    <background android:drawable="@color/primary"/>
+          -    <foreground android:drawable="@drawable/ic_smart_auto_clicker_foreground"/>
+          +    <background android:drawable="@drawable/ic_tqm_background"/>
+          +    <foreground android:drawable="@drawable/ic_tqm_foreground"/>
+               <monochrome android:drawable="@drawable/ic_smart_auto_clicker_monochrome"/>
+           </adaptive-icon>
+          \ No newline at end of file
           PATCH
           git apply --verbose /tmp/tqm.patch
       - uses: actions/setup-java@v4
@@ -613,5 +888,5 @@ jobs:
       - run: ./gradlew assembleFDroidDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-tool-tqm-dadiem
+          name: apk-tool-tqm-v4
           path: smartautoclicker/build/outputs/apk/fDroid/debug/*.apk
