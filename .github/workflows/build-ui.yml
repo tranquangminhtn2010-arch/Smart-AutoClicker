@@ -2,6 +2,11 @@ name: Build 2.4.2 giao dien moi
 
 on:
   workflow_dispatch:
+    inputs:
+      ten_app:
+        description: 'Ten app moi'
+        required: true
+        default: 'Tool TQM'
 
 jobs:
   build:
@@ -43,7 +48,7 @@ jobs:
                   <shape android:shape="rectangle">
                       <solid android:color="#334DD9E6" />
                       <stroke android:width="1.5dp" android:color="#4DD9E6" />
-                      <corner android:radius="8dp" />
+                      <corners android:radius="8dp" />
                   </shape>
               </item>
               <item>
@@ -63,6 +68,381 @@ jobs:
           KT=feature/floating-menu/src/main/java/com/buzbuz/smartautoclicker/feature/floatingmenu/ui/MainMenu.kt
           sed -i 's|^\(\s*\)viewBinding.btnPlay.tag = newState$|&\n\1viewBinding.btnPlay.isSelected = newState == UiState.Detecting|' $KT
           grep -q 'btnPlay.isSelected = newState == UiState.Detecting' $KT
+      - name: Cai font Latin Modern
+        run: sudo apt-get update && sudo apt-get install -y fonts-lmodern
+      - name: Doi ten, mau sang diu va font
+        env:
+          TEN_APP: ${{ inputs.ten_app }}
+        run: |
+          python3 - <<'PY'
+          import os, re, glob, shutil, html
+          from xml.dom import minidom
+
+          def edit(path, old, new):
+              s = open(path, encoding='utf-8').read()
+              assert old in s, f'Khong tim thay "{old}" trong {path}'
+              open(path, 'w', encoding='utf-8').write(s.replace(old, new))
+
+          RES = 'core/ui/src/main/res'
+
+          # 1. Doi ten app
+          ten = os.environ.get('TEN_APP', '').strip()
+          assert ten and not set(ten) & set('<>&"\'\\@?%'), 'Ten app chi nen gom chu, so, dau cach'
+          for f in glob.glob('**/src/*/res/values*/strings.xml', recursive=True):
+              s = open(f, encoding='utf-8').read()
+              if 'Smart AutoClicker' in s:
+                  open(f, 'w', encoding='utf-8').write(s.replace('Smart AutoClicker', ten))
+
+          # 2. Mau sang, diu (che do sang)
+          mau = {
+              'primary': '#6C8EC4', 'accent': '#8FA8D8', 'listBackground': '#F1F2F6',
+              'md_theme_light_primary': '#4F6C9F', 'md_theme_light_primaryContainer': '#DCE6F8',
+              'md_theme_light_onPrimaryContainer': '#15294A',
+              'md_theme_light_secondary': '#66718A', 'md_theme_light_secondaryContainer': '#E6EAF4',
+              'md_theme_light_onSecondaryContainer': '#222A3A',
+              'md_theme_light_tertiary': '#5B7F7C', 'md_theme_light_tertiaryContainer': '#D8EEEB',
+              'md_theme_light_background': '#FBFAF8', 'md_theme_light_surface': '#FBFAF8',
+              'md_theme_light_surfaceVariant': '#E9EBF2', 'md_theme_light_outline': '#868C9C',
+              'md_theme_light_outlineVariant': '#CDD1DC', 'md_theme_light_surfaceTint': '#4F6C9F',
+          }
+          f = f'{RES}/values/colors.xml'
+          s = open(f, encoding='utf-8').read()
+          for ten_mau, gia_tri in mau.items():
+              s, n = re.subn(f'(<color name="{ten_mau}">)[^<]*(</color>)', rf'\g<1>{gia_tri}\g<2>', s)
+              assert n == 1, ten_mau
+          open(f, 'w', encoding='utf-8').write(s)
+
+          # 3. Font Latin Modern (kieu chu LaTeX), khong nghieng
+          os.makedirs(f'{RES}/font', exist_ok=True)
+          nguon = '/usr/share/texmf/fonts/opentype/public/lm'
+          shutil.copy(f'{nguon}/lmroman10-regular.otf', f'{RES}/font/lm_regular.otf')
+          shutil.copy(f'{nguon}/lmroman10-bold.otf', f'{RES}/font/lm_bold.otf')
+          muc = ''.join(
+              f'    <font android:fontStyle="{st}" android:fontWeight="{w}" android:font="@font/{n}"\n'
+              f'          app:fontStyle="{st}" app:fontWeight="{w}" app:font="@font/{n}" />\n'
+              for n, w in (('lm_regular', 400), ('lm_bold', 700)) for st in ('normal', 'italic'))
+          open(f'{RES}/font/lm_roman.xml', 'w').write(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<font-family xmlns:android="http://schemas.android.com/apk/res/android"\n'
+              '             xmlns:app="http://schemas.android.com/apk/res-auto">\n' + muc + '</font-family>\n')
+
+          FONT = ('<item name="android:fontFamily">@font/lm_roman</item>\n'
+                  '        <item name="fontFamily">@font/lm_roman</item>')
+          loai = [a + b for a in ('Display', 'Headline', 'Title', 'Body', 'Label') for b in ('Large', 'Medium', 'Small')]
+          dong = f'        {FONT}\n' + ''.join(
+              f'        <item name="textAppearance{x}">@style/AppFont.{x}</item>\n' for x in loai)
+          for f in (f'{RES}/values/themes.xml', f'{RES}/values-night/themes.xml'):
+              edit(f, '<item name="autoCompleteTextViewStyle">', dong.lstrip() + '\n        <item name="autoCompleteTextViewStyle">')
+          styles = ''.join(
+              f'    <style name="AppFont.{x}" parent="TextAppearance.Material3.{x}">\n        {FONT}\n    </style>\n'
+              for x in loai)
+          edit(f'{RES}/values/themes.xml', '</resources>', styles + '</resources>')
+
+          # Cac kieu chu rieng cua app
+          f = f'{RES}/values/styles.xml'
+          s = open(f, encoding='utf-8').read()
+          s = re.sub(r'(<style name="AppTheme\.TextAppearance\.[^"]+" parent="[^"]+")\s*/>',
+                     rf'\1>\n        {FONT}\n    </style>', s)
+          s = re.sub(r'(<style name="AppTheme\.TextAppearance\.[^"]+" parent="[^"]+">)(?!\s*<item name="android:fontFamily">@font)',
+                     rf'\1\n        {FONT}', s)
+          open(f, 'w', encoding='utf-8').write(s)
+
+          # Bo chu nghieng, thay font rieng le
+          for f in glob.glob('**/src/*/res/**/*.xml', recursive=True):
+              s = open(f, encoding='utf-8').read()
+              m = s.replace('android:textStyle="italic"', 'android:textStyle="normal"')
+              m = m.replace('<item name="android:textStyle">italic</item>', '<item name="android:textStyle">normal</item>')
+              m = m.replace('>sans-serif-medium<', '>@font/lm_roman<')
+              if m != s:
+                  open(f, 'w', encoding='utf-8').write(m)
+
+          # Kiem tra XML hop le
+          for f in glob.glob('**/src/*/res/**/*.xml', recursive=True):
+              minidom.parse(f)
+          print('Da doi ten, mau va font.')
+          PY
+      - name: Them cham nhieu diem cung luc
+        run: |
+          cat > /tmp/multitouch.patch <<'PATCH'
+          diff --git a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt
+          index 56160db..320aff4 100644
+          --- a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt
+          +++ b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt
+          @@ -45,42 +45,73 @@ internal class DumbActionExecutor(private val androidExecutor: AndroidExecutor)
+                   }
+               }
+           
+          +    /**
+          +     * Execute a group of touches simultaneously.
+          +     * The repeat count and delay of the first action of the group apply to the whole group.
+          +     */
+          +    suspend fun executeDumbActions(actions: List<DumbAction>, randomize: Boolean) {
+          +        if (actions.size == 1) return executeDumbAction(actions.first(), randomize)
+          +
+          +        val builder = GestureDescription.Builder()
+          +        actions.forEach { action ->
+          +            when (action) {
+          +                is DumbAction.DumbClick -> builder.addStroke(createClickStroke(action, randomize))
+          +                is DumbAction.DumbSwipe -> builder.addStroke(createSwipeStroke(action, randomize))
+          +                is DumbAction.DumbPause -> Unit
+          +            }
+          +        }
+          +
+          +        executeRepeatableGesture(builder.build(), actions.first() as Repeatable)
+          +    }
+          +
+               private suspend fun executeDumbClick(dumbClick: DumbAction.DumbClick, randomize: Boolean) {
+          +        val gesture = GestureDescription.Builder()
+          +            .addStroke(createClickStroke(dumbClick, randomize))
+          +            .build()
+          +
+          +        executeRepeatableGesture(gesture, dumbClick)
+          +    }
+          +
+          +    private fun createClickStroke(
+          +        dumbClick: DumbAction.DumbClick,
+          +        randomize: Boolean,
+          +    ): GestureDescription.StrokeDescription {
+                   val clickPath = Path()
+          -        val clickBuilder = GestureDescription.Builder()
+           
+                   clickPath.moveTo(dumbClick.position.x, dumbClick.position.y, getRandomizedParameter(randomize))
+          -        clickBuilder.addStroke(
+          -            GestureDescription.StrokeDescription(
+          -                clickPath,
+          -                0,
+          -                getRandomizedParameter(randomize)
+          -                    ?.getRandomizedGestureDuration(dumbClick.pressDurationMs)
+          -                    ?: dumbClick.pressDurationMs.coerceIn(1, GESTURE_DURATION_MAX_VALUE),
+          -            )
+          +        return GestureDescription.StrokeDescription(
+          +            clickPath,
+          +            0,
+          +            getRandomizedParameter(randomize)
+          +                ?.getRandomizedGestureDuration(dumbClick.pressDurationMs)
+          +                ?: dumbClick.pressDurationMs.coerceIn(1, GESTURE_DURATION_MAX_VALUE),
+                   )
+          -
+          -        executeRepeatableGesture(clickBuilder.build(), dumbClick)
+               }
+           
+               private suspend fun executeDumbSwipe(dumbSwipe: DumbAction.DumbSwipe, randomize: Boolean) {
+          +        val gesture = GestureDescription.Builder()
+          +            .addStroke(createSwipeStroke(dumbSwipe, randomize))
+          +            .build()
+          +
+          +        executeRepeatableGesture(gesture, dumbSwipe)
+          +    }
+          +
+          +    private fun createSwipeStroke(
+          +        dumbSwipe: DumbAction.DumbSwipe,
+          +        randomize: Boolean,
+          +    ): GestureDescription.StrokeDescription {
+                   val swipePath = Path()
+          -        val swipeBuilder = GestureDescription.Builder()
+                   val randomizedParam = getRandomizedParameter(randomize)
+           
+                   swipePath.moveTo(dumbSwipe.fromPosition.x, dumbSwipe.fromPosition.y, randomizedParam)
+                   swipePath.lineTo(dumbSwipe.toPosition.x, dumbSwipe.toPosition.y, randomizedParam)
+          -        swipeBuilder.addStroke(
+          -            GestureDescription.StrokeDescription(
+          -                swipePath,
+          -                0,
+          -                getRandomizedParameter(randomize)
+          -                    ?.getRandomizedGestureDuration(dumbSwipe.swipeDurationMs)
+          -                    ?: dumbSwipe.swipeDurationMs.coerceIn(1, GESTURE_DURATION_MAX_VALUE),
+          -            )
+          +        return GestureDescription.StrokeDescription(
+          +            swipePath,
+          +            0,
+          +            getRandomizedParameter(randomize)
+          +                ?.getRandomizedGestureDuration(dumbSwipe.swipeDurationMs)
+          +                ?: dumbSwipe.swipeDurationMs.coerceIn(1, GESTURE_DURATION_MAX_VALUE),
+                   )
+          -
+          -        executeRepeatableGesture(swipeBuilder.build(), dumbSwipe)
+               }
+           
+               private suspend fun executeDumbPause(dumbPause: DumbAction.DumbPause, randomize: Boolean) {
+          diff --git a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
+          index 2d89afb..dd52a8e 100644
+          --- a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
+          +++ b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
+          @@ -21,6 +21,7 @@ import android.util.Log
+           
+           import com.buzbuz.smartautoclicker.core.base.AndroidExecutor
+           import com.buzbuz.smartautoclicker.core.dumb.domain.DumbRepository
+          +import com.buzbuz.smartautoclicker.core.dumb.domain.model.DumbAction
+           import com.buzbuz.smartautoclicker.core.dumb.domain.model.DumbScenario
+           
+           import kotlinx.coroutines.CoroutineScope
+          @@ -143,8 +144,8 @@ class DumbEngine(context: Context) {
+               private fun startScenarioExecutionJob(dumbScenario: DumbScenario): Job? =
+                   processingScope?.launch {
+                       dumbScenario.repeat {
+          -                dumbScenario.dumbActions.forEach { dumbAction ->
+          -                    dumbActionExecutor?.executeDumbAction(dumbAction, dumbScenario.randomize)
+          +                dumbScenario.dumbActions.groupMultiTouch().forEach { group ->
+          +                    dumbActionExecutor?.executeDumbActions(group, dumbScenario.randomize)
+                           }
+                       }
+           
+          @@ -152,4 +153,19 @@ class DumbEngine(context: Context) {
+                   }
+           }
+           
+          +/** Group each touch whose name ends with "+" with the touch following it (10 at most). */
+          +internal fun List<DumbAction>.groupMultiTouch(): List<List<DumbAction>> {
+          +    val groups = mutableListOf<MutableList<DumbAction>>()
+          +    var isGroupOpen = false
+          +
+          +    forEach { action ->
+          +        val isTouch = action !is DumbAction.DumbPause
+          +        if (isGroupOpen && isTouch && groups.last().size < 10) groups.last().add(action)
+          +        else groups.add(mutableListOf(action))
+          +        isGroupOpen = isTouch && action.name.trimEnd().endsWith("+")
+          +    }
+          +
+          +    return groups
+          +}
+          +
+           private const val TAG = "DumbEngine"
+          \ No newline at end of file
+          diff --git a/core/processing/src/main/java/com/buzbuz/smartautoclicker/core/processing/data/ActionExecutor.kt b/core/processing/src/main/java/com/buzbuz/smartautoclicker/core/processing/data/ActionExecutor.kt
+          index 1936a40..3d2a5e3 100644
+          --- a/core/processing/src/main/java/com/buzbuz/smartautoclicker/core/processing/data/ActionExecutor.kt
+          +++ b/core/processing/src/main/java/com/buzbuz/smartautoclicker/core/processing/data/ActionExecutor.kt
+          @@ -62,25 +62,56 @@ internal class ActionExecutor(
+                * @param processingResults contains the detection results for actions that needs context.
+                */
+               suspend fun executeActions(event: Event, actions: List<Action>, processingResults: ProcessingResults) {
+          +        // Touches waiting to be performed at the same time (names ending with "+").
+          +        val strokes = mutableListOf<GestureDescription.StrokeDescription>()
+          +
+                   actions.forEach { action ->
+          +            if (action !is Click && action !is Swipe) executeStrokes(strokes)
+          +
+                       when (action) {
+          -                is Click -> executeClick(event, action, processingResults)
+          -                is Swipe -> executeSwipe(action)
+          +                is Click -> {
+          +                    createClickStroke(event, action, processingResults)?.let(strokes::add)
+          +                    if (!action.isMultiTouch()) executeStrokes(strokes)
+          +                }
+          +                is Swipe -> {
+          +                    strokes.add(createSwipeStroke(action))
+          +                    if (!action.isMultiTouch()) executeStrokes(strokes)
+          +                }
+                           is Pause -> executePause(action)
+                           is Action.Intent -> executeIntent(action)
+                           is ToggleEvent -> executeToggleEvent(action)
+                       }
+                   }
+          +
+          +        executeStrokes(strokes)
+          +    }
+          +
+          +    private fun Action.isMultiTouch(): Boolean =
+          +        name?.trimEnd()?.endsWith("+") == true
+          +
+          +    /** Perform all provided strokes simultaneously, then clear the list. */
+          +    private suspend fun executeStrokes(strokes: MutableList<GestureDescription.StrokeDescription>) {
+          +        strokes.chunked(MAX_SIMULTANEOUS_STROKES).forEach { chunk ->
+          +            val builder = GestureDescription.Builder()
+          +            chunk.forEach { builder.addStroke(it) }
+          +
+          +            withContext(Dispatchers.Main) {
+          +                androidExecutor.executeGesture(builder.build())
+          +            }
+          +        }
+          +        strokes.clear()
+               }
+           
+               /**
+                * Execute the provided click.
+                * @param click the click to be executed.
+                */
+          -    private suspend fun executeClick(event: Event, click: Click, processingResults: ProcessingResults) {
+          +    private fun createClickStroke(
+          +        event: Event,
+          +        click: Click,
+          +        processingResults: ProcessingResults,
+          +    ): GestureDescription.StrokeDescription? {
+                   val clickPath = Path()
+          -        val clickBuilder = GestureDescription.Builder()
+          -
+                   when (click.positionType) {
+                       Click.PositionType.USER_SELECTED ->
+                           clickPath.moveTo(click.x!!, click.y!!, random)
+          @@ -96,47 +127,33 @@ internal class ActionExecutor(
+           
+                           if (result == null) {
+                               Log.w(TAG, "Click is invalid, can't execute")
+          -                    return
+          +                    return null
+                           }
+           
+                           clickPath.moveTo(result.position.x, result.position.y, random)
+                       }
+                   }
+           
+          -        clickBuilder.addStroke(
+          -            GestureDescription.StrokeDescription(
+          -                clickPath,
+          -                0,
+          -                random?.getRandomizedGestureDuration(click.pressDuration!!) ?: click.pressDuration!!,
+          -            )
+          +        return GestureDescription.StrokeDescription(
+          +            clickPath,
+          +            0,
+          +            random?.getRandomizedGestureDuration(click.pressDuration!!) ?: click.pressDuration!!,
+                   )
+          -
+          -        withContext(Dispatchers.Main) {
+          -            androidExecutor.executeGesture(clickBuilder.build())
+          -        }
+               }
+           
+               /**
+                * Execute the provided swipe.
+                * @param swipe the swipe to be executed.
+                */
+          -    private suspend fun executeSwipe(swipe: Swipe) {
+          +    private fun createSwipeStroke(swipe: Swipe): GestureDescription.StrokeDescription {
+                   val swipePath = Path()
+          -        val swipeBuilder = GestureDescription.Builder()
+          -
+                   swipePath.moveTo(swipe.fromX!!, swipe.fromY!!, random)
+                   swipePath.lineTo(swipe.toX!!, swipe.toY!!, random)
+          -        swipeBuilder.addStroke(
+          -            GestureDescription.StrokeDescription(
+          -                swipePath,
+          -                0,
+          -                random?.getRandomizedGestureDuration(swipe.swipeDuration!!) ?: swipe.swipeDuration!!,
+          -            )
+          +        return GestureDescription.StrokeDescription(
+          +            swipePath,
+          +            0,
+          +            random?.getRandomizedGestureDuration(swipe.swipeDuration!!) ?: swipe.swipeDuration!!,
+                   )
+          -
+          -        withContext(Dispatchers.Main) {
+          -            androidExecutor.executeGesture(swipeBuilder.build())
+          -        }
+               }
+           
+               /**
+          @@ -192,6 +209,8 @@ interface ScenarioEditor {
+               fun changeEventState(eventId: Long, toggleType: ToggleEvent.ToggleType)
+           }
+           
+          +/** Maximum number of strokes in one Android gesture. */
+          +private const val MAX_SIMULTANEOUS_STROKES = 10
+           /** Tag for logs. */
+           private const val TAG = "ActionExecutor"
+           /** Waiting delay after a start activity to avoid overflowing the system. */
+          PATCH
+          git apply --verbose /tmp/multitouch.patch
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
@@ -71,5 +451,5 @@ jobs:
       - run: ./gradlew assembleFDroidDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-2.4.2-thanh-nut-moi
+          name: apk-2.4.2-tool-tqm
           path: smartautoclicker/build/outputs/apk/fDroid/debug/*.apk
