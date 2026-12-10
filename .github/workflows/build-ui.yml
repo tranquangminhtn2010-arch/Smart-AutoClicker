@@ -1,0 +1,75 @@
+name: Build 2.4.2 giao dien moi
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Nain57/Smart-AutoClicker
+          ref: 2.4.2
+      - name: Kiem tra dung ban 2.4.2
+        run: |
+          test "$(git rev-parse HEAD)" = "b7af3c0f10a04ed10bef2b149306ef6bf6f8b990"
+          grep -n 'versionName' smartautoclicker/build.gradle
+          grep -q 'versionName "2.4.2"' smartautoclicker/build.gradle
+      - name: Ap dung giao dien thanh nut moi
+        run: |
+          set -e
+
+          VALUES=core/ui/src/main/res/values
+
+          # 1. Nut nho lai: 48dp -> 28dp
+          sed -i 's|<dimen name="overlay_menu_btn_size">48dp</dimen>|<dimen name="overlay_menu_btn_size">28dp</dimen>|' $VALUES/dimens.xml
+          grep -q 'overlay_menu_btn_size">28dp' $VALUES/dimens.xml
+
+          # 2. Nen thanh sang hon (xam xanh trong mo)
+          sed -i 's|<color name="overlayMenuBackground">#77000000</color>|<color name="overlayMenuBackground">#E0404A66</color>|' $VALUES/colors.xml
+          grep -q 'overlayMenuBackground">#E0404A66' $VALUES/colors.xml
+
+          # 3. Bo goc 12dp
+          sed -i 's|<item name="cardCornerRadius">10dp</item>|<item name="cardCornerRadius">12dp</item>|' $VALUES/styles.xml
+          grep -q 'cardCornerRadius">12dp' $VALUES/styles.xml
+
+          # 4. Nen vien xanh cho nut dang bat
+          mkdir -p feature/floating-menu/src/main/res/drawable
+          cat > feature/floating-menu/src/main/res/drawable/bg_menu_button_active.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <selector xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:state_selected="true">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#334DD9E6" />
+                      <stroke android:width="1.5dp" android:color="#4DD9E6" />
+                      <corner android:radius="8dp" />
+                  </shape>
+              </item>
+              <item>
+                  <shape android:shape="rectangle">
+                      <solid android:color="@android:color/transparent" />
+                  </shape>
+              </item>
+          </selector>
+          EOF
+
+          # 5. Gan nen cho nut Chay
+          LAYOUT=feature/floating-menu/src/main/res/layout/overlay_menu.xml
+          sed -i 's|android:id="@+id/btn_play"|android:id="@+id/btn_play"\n                    android:background="@drawable/bg_menu_button_active"|' $LAYOUT
+          grep -q 'bg_menu_button_active' $LAYOUT
+
+          # 6. Bat vien xanh khi dang chay
+          KT=feature/floating-menu/src/main/java/com/buzbuz/smartautoclicker/feature/floatingmenu/ui/MainMenu.kt
+          sed -i 's|^\(\s*\)viewBinding.btnPlay.tag = newState$|&\n\1viewBinding.btnPlay.isSelected = newState == UiState.Detecting|' $KT
+          grep -q 'btnPlay.isSelected = newState == UiState.Detecting' $KT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - run: chmod +x gradlew
+      - run: ./gradlew assembleFDroidDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-2.4.2-thanh-nut-moi
+          path: smartautoclicker/build/outputs/apk/fDroid/debug/*.apk
