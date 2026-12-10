@@ -1,4 +1,4 @@
-name: Build 2.4.2 giao dien moi
+name: Build Tool TQM
 
 on:
   workflow_dispatch:
@@ -21,149 +21,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "b7af3c0f10a04ed10bef2b149306ef6bf6f8b990"
           grep -n 'versionName' smartautoclicker/build.gradle
           grep -q 'versionName "2.4.2"' smartautoclicker/build.gradle
-      - name: Ap dung giao dien thanh nut moi
-        run: |
-          set -e
-
-          VALUES=core/ui/src/main/res/values
-
-          # 1. Nut nho lai: 48dp -> 28dp
-          sed -i 's|<dimen name="overlay_menu_btn_size">48dp</dimen>|<dimen name="overlay_menu_btn_size">28dp</dimen>|' $VALUES/dimens.xml
-          grep -q 'overlay_menu_btn_size">28dp' $VALUES/dimens.xml
-
-          # 2. Nen thanh sang hon (xam xanh trong mo)
-          sed -i 's|<color name="overlayMenuBackground">#77000000</color>|<color name="overlayMenuBackground">#E0404A66</color>|' $VALUES/colors.xml
-          grep -q 'overlayMenuBackground">#E0404A66' $VALUES/colors.xml
-
-          # 3. Bo goc 12dp
-          sed -i 's|<item name="cardCornerRadius">10dp</item>|<item name="cardCornerRadius">12dp</item>|' $VALUES/styles.xml
-          grep -q 'cardCornerRadius">12dp' $VALUES/styles.xml
-
-          # 4. Nen vien xanh cho nut dang bat
-          mkdir -p feature/floating-menu/src/main/res/drawable
-          cat > feature/floating-menu/src/main/res/drawable/bg_menu_button_active.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <selector xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:state_selected="true">
-                  <shape android:shape="rectangle">
-                      <solid android:color="#334DD9E6" />
-                      <stroke android:width="1.5dp" android:color="#4DD9E6" />
-                      <corners android:radius="8dp" />
-                  </shape>
-              </item>
-              <item>
-                  <shape android:shape="rectangle">
-                      <solid android:color="@android:color/transparent" />
-                  </shape>
-              </item>
-          </selector>
-          EOF
-
-          # 5. Gan nen cho nut Chay
-          LAYOUT=feature/floating-menu/src/main/res/layout/overlay_menu.xml
-          sed -i 's|android:id="@+id/btn_play"|android:id="@+id/btn_play"\n                    android:background="@drawable/bg_menu_button_active"|' $LAYOUT
-          grep -q 'bg_menu_button_active' $LAYOUT
-
-          # 6. Bat vien xanh khi dang chay
-          KT=feature/floating-menu/src/main/java/com/buzbuz/smartautoclicker/feature/floatingmenu/ui/MainMenu.kt
-          sed -i 's|^\(\s*\)viewBinding.btnPlay.tag = newState$|&\n\1viewBinding.btnPlay.isSelected = newState == UiState.Detecting|' $KT
-          grep -q 'btnPlay.isSelected = newState == UiState.Detecting' $KT
-      - name: Cai font Latin Modern
-        run: sudo apt-get update && sudo apt-get install -y fonts-lmodern
-      - name: Doi ten, mau sang diu va font
+      - name: Doi ten app
         env:
           TEN_APP: ${{ inputs.ten_app }}
         run: |
           python3 - <<'PY'
-          import os, re, glob, shutil, html
-          from xml.dom import minidom
-
-          def edit(path, old, new):
-              s = open(path, encoding='utf-8').read()
-              assert old in s, f'Khong tim thay "{old}" trong {path}'
-              open(path, 'w', encoding='utf-8').write(s.replace(old, new))
-
-          RES = 'core/ui/src/main/res'
-
-          # 1. Doi ten app
+          import os, glob
           ten = os.environ.get('TEN_APP', '').strip()
           assert ten and not set(ten) & set('<>&"\'\\@?%'), 'Ten app chi nen gom chu, so, dau cach'
           for f in glob.glob('**/src/*/res/values*/strings.xml', recursive=True):
               s = open(f, encoding='utf-8').read()
               if 'Smart AutoClicker' in s:
                   open(f, 'w', encoding='utf-8').write(s.replace('Smart AutoClicker', ten))
-
-          # 2. Mau sang, diu (che do sang)
-          mau = {
-              'primary': '#6C8EC4', 'accent': '#8FA8D8', 'listBackground': '#F1F2F6',
-              'md_theme_light_primary': '#4F6C9F', 'md_theme_light_primaryContainer': '#DCE6F8',
-              'md_theme_light_onPrimaryContainer': '#15294A',
-              'md_theme_light_secondary': '#66718A', 'md_theme_light_secondaryContainer': '#E6EAF4',
-              'md_theme_light_onSecondaryContainer': '#222A3A',
-              'md_theme_light_tertiary': '#5B7F7C', 'md_theme_light_tertiaryContainer': '#D8EEEB',
-              'md_theme_light_background': '#FBFAF8', 'md_theme_light_surface': '#FBFAF8',
-              'md_theme_light_surfaceVariant': '#E9EBF2', 'md_theme_light_outline': '#868C9C',
-              'md_theme_light_outlineVariant': '#CDD1DC', 'md_theme_light_surfaceTint': '#4F6C9F',
-          }
-          f = f'{RES}/values/colors.xml'
-          s = open(f, encoding='utf-8').read()
-          for ten_mau, gia_tri in mau.items():
-              s, n = re.subn(f'(<color name="{ten_mau}">)[^<]*(</color>)', rf'\g<1>{gia_tri}\g<2>', s)
-              assert n == 1, ten_mau
-          open(f, 'w', encoding='utf-8').write(s)
-
-          # 3. Font Latin Modern (kieu chu LaTeX), khong nghieng
-          os.makedirs(f'{RES}/font', exist_ok=True)
-          nguon = '/usr/share/texmf/fonts/opentype/public/lm'
-          shutil.copy(f'{nguon}/lmroman10-regular.otf', f'{RES}/font/lm_regular.otf')
-          shutil.copy(f'{nguon}/lmroman10-bold.otf', f'{RES}/font/lm_bold.otf')
-          muc = ''.join(
-              f'    <font android:fontStyle="{st}" android:fontWeight="{w}" android:font="@font/{n}"\n'
-              f'          app:fontStyle="{st}" app:fontWeight="{w}" app:font="@font/{n}" />\n'
-              for n, w in (('lm_regular', 400), ('lm_bold', 700)) for st in ('normal', 'italic'))
-          open(f'{RES}/font/lm_roman.xml', 'w').write(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<font-family xmlns:android="http://schemas.android.com/apk/res/android"\n'
-              '             xmlns:app="http://schemas.android.com/apk/res-auto">\n' + muc + '</font-family>\n')
-
-          FONT = ('<item name="android:fontFamily">@font/lm_roman</item>\n'
-                  '        <item name="fontFamily">@font/lm_roman</item>')
-          loai = [a + b for a in ('Display', 'Headline', 'Title', 'Body', 'Label') for b in ('Large', 'Medium', 'Small')]
-          dong = f'        {FONT}\n' + ''.join(
-              f'        <item name="textAppearance{x}">@style/AppFont.{x}</item>\n' for x in loai)
-          for f in (f'{RES}/values/themes.xml', f'{RES}/values-night/themes.xml'):
-              edit(f, '<item name="autoCompleteTextViewStyle">', dong.lstrip() + '\n        <item name="autoCompleteTextViewStyle">')
-          styles = ''.join(
-              f'    <style name="AppFont.{x}" parent="TextAppearance.Material3.{x}">\n        {FONT}\n    </style>\n'
-              for x in loai)
-          edit(f'{RES}/values/themes.xml', '</resources>', styles + '</resources>')
-
-          # Cac kieu chu rieng cua app
-          f = f'{RES}/values/styles.xml'
-          s = open(f, encoding='utf-8').read()
-          s = re.sub(r'(<style name="AppTheme\.TextAppearance\.[^"]+" parent="[^"]+")\s*/>',
-                     rf'\1>\n        {FONT}\n    </style>', s)
-          s = re.sub(r'(<style name="AppTheme\.TextAppearance\.[^"]+" parent="[^"]+">)(?!\s*<item name="android:fontFamily">@font)',
-                     rf'\1\n        {FONT}', s)
-          open(f, 'w', encoding='utf-8').write(s)
-
-          # Bo chu nghieng, thay font rieng le
-          for f in glob.glob('**/src/*/res/**/*.xml', recursive=True):
-              s = open(f, encoding='utf-8').read()
-              m = s.replace('android:textStyle="italic"', 'android:textStyle="normal"')
-              m = m.replace('<item name="android:textStyle">italic</item>', '<item name="android:textStyle">normal</item>')
-              m = m.replace('>sans-serif-medium<', '>@font/lm_roman<')
-              if m != s:
-                  open(f, 'w', encoding='utf-8').write(m)
-
-          # Kiem tra XML hop le
-          for f in glob.glob('**/src/*/res/**/*.xml', recursive=True):
-              minidom.parse(f)
-          print('Da doi ten, mau va font.')
           PY
-      - name: Them cham nhieu diem cung luc
+      - name: Them cham nhieu diem va key
         run: |
-          cat > /tmp/multitouch.patch <<'PATCH'
+          cat > /tmp/tqm.patch <<'PATCH'
           diff --git a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt
           index 56160db..320aff4 100644
           --- a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbActionExecutor.kt
@@ -265,7 +138,7 @@ jobs:
            
                private suspend fun executeDumbPause(dumbPause: DumbAction.DumbPause, randomize: Boolean) {
           diff --git a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
-          index 2d89afb..dd52a8e 100644
+          index 2d89afb..3923c4c 100644
           --- a/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
           +++ b/core/dumb/src/main/java/com/buzbuz/smartautoclicker/core/dumb/engine/DumbEngine.kt
           @@ -21,6 +21,7 @@ import android.util.Log
@@ -441,8 +314,297 @@ jobs:
            /** Tag for logs. */
            private const val TAG = "ActionExecutor"
            /** Waiting delay after a start activity to avoid overflowing the system. */
+          diff --git a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt b/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt
+          index f304ce3..3bf3f05 100644
+          --- a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt
+          +++ b/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsContent.kt
+          @@ -17,10 +17,12 @@
+           package com.buzbuz.smartautoclicker.feature.scenario.config.ui.event.actions
+           
+           import android.content.Context
+          +import android.graphics.Point
+           import android.view.LayoutInflater
+           import android.view.View
+           import android.view.ViewGroup
+           
+          +import androidx.core.graphics.toPoint
+           import androidx.lifecycle.Lifecycle
+           import androidx.lifecycle.lifecycleScope
+           import androidx.lifecycle.repeatOnLifecycle
+          @@ -44,6 +46,8 @@ import com.buzbuz.smartautoclicker.feature.scenario.config.utils.ALPHA_ENABLED_I
+           import com.buzbuz.smartautoclicker.core.ui.databinding.IncludeLoadableListBinding
+           import com.buzbuz.smartautoclicker.core.ui.overlays.manager.OverlayManager
+           import com.buzbuz.smartautoclicker.core.ui.overlays.dialog.viewModels
+          +import com.buzbuz.smartautoclicker.core.ui.overlays.menu.PositionSelectorMenu
+          +import com.buzbuz.smartautoclicker.core.ui.views.actionbrief.ClickDescription
+           import com.buzbuz.smartautoclicker.feature.scenario.config.ui.action.type.ActionTypeSelectionDialog
+           
+           import kotlinx.coroutines.launch
+          @@ -133,6 +137,9 @@ class ActionsContent(appContext: Context) : NavBarDialogContent(appContext) {
+                               if (!choiceClicked.enabled) {
+                                   actionTypeSelectionDialog?.show()
+                                   viewModel.onProModeUnsubscribedActionClicked(context, choiceClicked)
+          +                    } else if (choiceClicked is ActionTypeChoice.MultiTouch) {
+          +                        actionTypeSelectionDialog = null
+          +                        showMultiTouchCountDialog()
+                               } else {
+                                   actionTypeSelectionDialog = null
+                                   showActionConfigDialog(viewModel.createAction(context, choiceClicked))
+          @@ -149,6 +156,36 @@ class ActionsContent(appContext: Context) : NavBarDialogContent(appContext) {
+                   }
+               }
+           
+          +    private fun showMultiTouchCountDialog() {
+          +        OverlayManager.getInstance(context).navigateTo(
+          +            context = context,
+          +            newOverlay = MultiChoiceDialog(
+          +                theme = R.style.ScenarioConfigTheme,
+          +                dialogTitleText = R.string.dialog_title_multi_touch,
+          +                choices = allMultiTouchCountChoices(),
+          +                onChoiceSelected = { choice -> selectMultiTouchPosition(choice.count, emptyList()) },
+          +            ),
+          +        )
+          +    }
+          +
+          +    /** Ask for the positions one after the other, then create all clicks. */
+          +    private fun selectMultiTouchPosition(count: Int, positions: List<Point>) {
+          +        OverlayManager.getInstance(context).navigateTo(
+          +            context = context,
+          +            newOverlay = PositionSelectorMenu(
+          +                actionDescription = ClickDescription(),
+          +                onConfirm = { description ->
+          +                    (description as? ClickDescription)?.position?.let { position ->
+          +                        val newPositions = positions + position.toPoint()
+          +                        if (newPositions.size < count) selectMultiTouchPosition(count, newPositions)
+          +                        else viewModel.addMultiTouchClicks(context, newPositions)
+          +                    }
+          +                },
+          +            ),
+          +            hideCurrent = true,
+          +        )
+          +    }
+          +
+               override fun onCopyButtonClicked() {
+                   debounceUserInteraction {
+                       OverlayManager.getInstance(context).navigateTo(
+          diff --git a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsViewModel.kt b/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsViewModel.kt
+          index 7924b1c..a66b347 100644
+          --- a/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsViewModel.kt
+          +++ b/feature/scenario-config/src/main/java/com/buzbuz/smartautoclicker/feature/scenario/config/ui/event/actions/ActionsViewModel.kt
+          @@ -18,6 +18,7 @@ package com.buzbuz.smartautoclicker.feature.scenario.config.ui.event.actions
+           
+           import android.app.Application
+           import android.content.Context
+          +import android.graphics.Point
+           import android.view.View
+           
+           import androidx.lifecycle.AndroidViewModel
+          @@ -80,6 +81,7 @@ class ActionsViewModel(application: Application) : AndroidViewModel(application)
+               val actionCreationItems: StateFlow<List<ActionTypeChoice>> = billingRepository.isProModePurchased
+                   .map { isProModePurchased ->
+                       buildList {
+          +                add(ActionTypeChoice.MultiTouch)
+                           add(ActionTypeChoice.Click)
+                           add(ActionTypeChoice.Swipe)
+                           add(ActionTypeChoice.Pause)
+          @@ -102,6 +104,7 @@ class ActionsViewModel(application: Application) : AndroidViewModel(application)
+                * @param actionType the type of action to create.
+                */
+               fun createAction(context: Context, actionType: ActionTypeChoice): Action = when (actionType) {
+          +        is ActionTypeChoice.MultiTouch -> throw IllegalStateException("Handled by addMultiTouchClicks")
+                   is ActionTypeChoice.Click -> editionRepository.editedItemsBuilder.createNewClick(context)
+                   is ActionTypeChoice.Swipe -> editionRepository.editedItemsBuilder.createNewSwipe(context)
+                   is ActionTypeChoice.Pause -> editionRepository.editedItemsBuilder.createNewPause(context)
+          @@ -109,6 +112,22 @@ class ActionsViewModel(application: Application) : AndroidViewModel(application)
+                   is ActionTypeChoice.ToggleEvent -> editionRepository.editedItemsBuilder.createNewToggleEvent(context)
+               }
+           
+          +    /** Add one click per position. Names ending with "+" are touched together with the following one. */
+          +    fun addMultiTouchClicks(context: Context, positions: List<Point>) {
+          +        positions.forEachIndexed { index, position ->
+          +            val suffix = if (index < positions.lastIndex) "+" else ""
+          +            val click = editionRepository.editedItemsBuilder.createNewClick(context).copy(
+          +                name = context.getString(R.string.default_multi_touch_name, index + 1) + suffix,
+          +                positionType = Action.Click.PositionType.USER_SELECTED,
+          +                x = position.x,
+          +                y = position.y,
+          +            )
+          +
+          +            editionRepository.startActionEdition(click)
+          +            editionRepository.upsertEditedAction()
+          +        }
+          +    }
+          +
+               /**
+                * Get a new action based on the provided one.
+                * @param action the item containing the action to copy.
+          @@ -177,6 +196,13 @@ sealed class ActionTypeChoice(
+               disabledIconId = R.drawable.ic_pro_small,
+               enabled = enabled,
+           ) {
+          +    /** Several clicks performed simultaneously. */
+          +    object MultiTouch : ActionTypeChoice(
+          +        R.string.item_title_multi_touch,
+          +        R.string.item_desc_multi_touch,
+          +        R.drawable.ic_click,
+          +        enabled = true,
+          +    )
+               /** Click Action choice. */
+               object Click : ActionTypeChoice(
+                   R.string.item_title_click,
+          @@ -212,4 +238,18 @@ sealed class ActionTypeChoice(
+                   R.drawable.ic_toggle_event,
+                   enabled = enabled,
+               )
+          -}
+          \ No newline at end of file
+          +}
+          +
+          +/** Choices for the number of simultaneous touches. */
+          +class MultiTouchCountChoice(val count: Int, title: Int) : DialogChoice(
+          +    title = title,
+          +    description = null,
+          +    iconId = null,
+          +)
+          +
+          +fun allMultiTouchCountChoices(): List<MultiTouchCountChoice> = listOf(
+          +    MultiTouchCountChoice(2, R.string.item_title_multi_touch_2),
+          +    MultiTouchCountChoice(3, R.string.item_title_multi_touch_3),
+          +    MultiTouchCountChoice(4, R.string.item_title_multi_touch_4),
+          +    MultiTouchCountChoice(5, R.string.item_title_multi_touch_5),
+          +)
+          diff --git a/feature/scenario-config/src/main/res/values/strings_multi_touch.xml b/feature/scenario-config/src/main/res/values/strings_multi_touch.xml
+          new file mode 100644
+          index 0000000..14c1c04
+          --- /dev/null
+          +++ b/feature/scenario-config/src/main/res/values/strings_multi_touch.xml
+          @@ -0,0 +1,11 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<resources>
+          +    <string name="item_title_multi_touch" translatable="false">★ Chạm nhiều điểm</string>
+          +    <string name="item_desc_multi_touch" translatable="false">Chạm nhiều vị trí trên màn hình cùng một lúc</string>
+          +    <string name="dialog_title_multi_touch" translatable="false">Số điểm chạm cùng lúc</string>
+          +    <string name="item_title_multi_touch_2" translatable="false">2 điểm</string>
+          +    <string name="item_title_multi_touch_3" translatable="false">3 điểm</string>
+          +    <string name="item_title_multi_touch_4" translatable="false">4 điểm</string>
+          +    <string name="item_title_multi_touch_5" translatable="false">5 điểm</string>
+          +    <string name="default_multi_touch_name" translatable="false">Đa điểm %1$d</string>
+          +</resources>
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyForDate.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyForDate.kt
+          new file mode 100644
+          index 0000000..a2d760c
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyForDate.kt
+          @@ -0,0 +1,23 @@
+          +/*
+          + * Copyright (C) 2026 Tool TQM, GPL-3.0
+          + *
+          + * This program is free software: you can redistribute it and/or modify
+          + * it under the terms of the GNU General Public License as published by
+          + * the Free Software Foundation, either version 3 of the License, or
+          + * (at your option) any later version.
+          + *
+          + * This program is distributed in the hope that it will be useful,
+          + * but WITHOUT ANY WARRANTY; without even the implied warranty of
+          + * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+          + * GNU General Public License for more details.
+          + *
+          + * You should have received a copy of the GNU General Public License
+          + * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+          + */
+          +package com.buzbuz.smartautoclicker.activity
+          +
+          +/** Key of the day: x² + y² if day and month have different parity, half of it otherwise. */
+          +internal fun keyForDate(day: Int, month: Int): Int {
+          +    val sum = day * day + month * month
+          +    return if (day % 2 != month % 2) sum else sum / 2
+          +}
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt
+          new file mode 100644
+          index 0000000..eb7bd9c
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/KeyGate.kt
+          @@ -0,0 +1,66 @@
+          +/*
+          + * Copyright (C) 2026 Tool TQM, GPL-3.0
+          + *
+          + * This program is free software: you can redistribute it and/or modify
+          + * it under the terms of the GNU General Public License as published by
+          + * the Free Software Foundation, either version 3 of the License, or
+          + * (at your option) any later version.
+          + *
+          + * This program is distributed in the hope that it will be useful,
+          + * but WITHOUT ANY WARRANTY; without even the implied warranty of
+          + * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+          + * GNU General Public License for more details.
+          + *
+          + * You should have received a copy of the GNU General Public License
+          + * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+          + */
+          +package com.buzbuz.smartautoclicker.activity
+          +
+          +import android.content.Context
+          +import android.text.InputType
+          +import android.widget.EditText
+          +
+          +import androidx.appcompat.app.AlertDialog
+          +import androidx.appcompat.app.AppCompatActivity
+          +
+          +import com.google.android.material.dialog.MaterialAlertDialogBuilder
+          +
+          +import java.util.Calendar
+          +
+          +/** Block the activity until the key of the day is entered. Asked once per day. */
+          +internal fun AppCompatActivity.showKeyGateIfNeeded() {
+          +    val now = Calendar.getInstance()
+          +    val day = now.get(Calendar.DAY_OF_MONTH)
+          +    val month = now.get(Calendar.MONTH) + 1
+          +    val today = "${now.get(Calendar.YEAR)}-$month-$day"
+          +
+          +    val preferences = getSharedPreferences("key_gate", Context.MODE_PRIVATE)
+          +    if (preferences.getString("unlocked_date", null) == today) return
+          +
+          +    val input = EditText(this).apply {
+          +        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+          +        hint = "Key hôm nay"
+          +    }
+          +
+          +    val dialog = MaterialAlertDialogBuilder(this)
+          +        .setTitle("Nhập key")
+          +        .setView(input)
+          +        .setCancelable(false)
+          +        .setPositiveButton("Vào app", null)
+          +        .setNegativeButton("Thoát") { _, _ -> finishAndRemoveTask() }
+          +        .create()
+          +
+          +    // Set the listener here so a wrong key does not close the dialog.
+          +    dialog.setOnShowListener {
+          +        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+          +            if (input.text.toString().trim() == keyForDate(day, month).toString()) {
+          +                preferences.edit().putString("unlocked_date", today).apply()
+          +                dialog.dismiss()
+          +            } else {
+          +                input.error = "Sai key"
+          +            }
+          +        }
+          +    }
+          +
+          +    dialog.show()
+          +}
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt
+          index 1b50d84..f45ee9e 100644
+          --- a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/activity/ScenarioActivity.kt
+          @@ -58,6 +58,7 @@ class ScenarioActivity : AppCompatActivity(), ScenarioListFragment.Listener {
+               override fun onCreate(savedInstanceState: Bundle?) {
+                   super.onCreate(savedInstanceState)
+                   setContentView(R.layout.activity_scenario)
+          +        showKeyGateIfNeeded()
+           
+                   scenarioViewModel.stopScenario()
+           
           PATCH
-          git apply --verbose /tmp/multitouch.patch
+          git apply --verbose /tmp/tqm.patch
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
@@ -451,5 +613,5 @@ jobs:
       - run: ./gradlew assembleFDroidDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-2.4.2-tool-tqm
+          name: apk-tool-tqm-dadiem
           path: smartautoclicker/build/outputs/apk/fDroid/debug/*.apk
