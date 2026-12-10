@@ -1,0 +1,1166 @@
+name: Build VAN TU DLS
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Nain57/Smart-AutoClicker
+          ref: '3.2.0'
+      - name: Them giao dien, icon va key
+        run: |
+          cat > /tmp/vantu.patch <<'PATCH'
+          diff --git a/core/common/overlays/src/main/java/com/buzbuz/smartautoclicker/core/common/overlays/menu/implementation/common/OverlayMenuResizeController.kt b/core/common/overlays/src/main/java/com/buzbuz/smartautoclicker/core/common/overlays/menu/implementation/common/OverlayMenuResizeController.kt
+          index 70d9a28..28c5e50 100644
+          --- a/core/common/overlays/src/main/java/com/buzbuz/smartautoclicker/core/common/overlays/menu/implementation/common/OverlayMenuResizeController.kt
+          +++ b/core/common/overlays/src/main/java/com/buzbuz/smartautoclicker/core/common/overlays/menu/implementation/common/OverlayMenuResizeController.kt
+          @@ -22,6 +22,8 @@ import android.util.Size
+           import android.view.View
+           import android.view.View.MeasureSpec
+           import android.view.ViewGroup
+          +import android.view.WindowManager
+          +import android.widget.LinearLayout
+           import androidx.core.view.children
+           
+           /**
+          @@ -122,6 +124,11 @@ internal class OverlayMenuResizeController(
+               }
+           
+               fun measureMenuSize(): Size {
+          +        // The size computation below only works for vertical menus.
+          +        if ((resizedContainer as? LinearLayout)?.orientation == LinearLayout.HORIZONTAL) {
+          +            return Size(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT)
+          +        }
+          +
+                   resizedContainer.measure(MeasureSpec.EXACTLY, MeasureSpec.EXACTLY)
+           
+                   // Get the height of all children + the padding
+          diff --git a/core/common/permissions/src/main/res/values-fr/strings.xml b/core/common/permissions/src/main/res/values-fr/strings.xml
+          index 35a43a6..23e468b 100644
+          --- a/core/common/permissions/src/main/res/values-fr/strings.xml
+          +++ b/core/common/permissions/src/main/res/values-fr/strings.xml
+          @@ -30,16 +30,16 @@
+                 - Messages.
+                 - Views handles any length here, so no limitations.
+                 -->
+          -    <string name="message_permission_desc_accessibility">La permission de service d\'accessibilité permet à Klick\'r
+          +    <string name="message_permission_desc_accessibility">La permission de service d\'accessibilité permet à VAN TU DLS
+                   d\'éxecuter des gestes sur votre écran. Cette permission est requise afin d\'éxecuter les clics et les swipes
+          -        que vous allez créer dans vos scénarios d\'automatisation.\n\nAucune donnée n\'est collectée par Klick\'r.\n\n
+          +        que vous allez créer dans vos scénarios d\'automatisation.\n\nAucune donnée n\'est collectée par VAN TU DLS.\n\n
+                   Pour accorder la permission de service d\'accessibilité, cliquez sur le boutton ci dessous.</string>
+               <string name="message_permission_desc_notification">Optionnel: Affiche une notification pendant que l\'application est lancée afin
+                   de facilement revenir à l\'écran de sélection des scénarios.</string>
+               <string name="message_permission_desc_overlay">La permission de superposition est requise afin de pouvoir afficher l\'interface de
+          -        Klick\'r par dessus les applications que vous voulez automatiser, vous permettant de configurer vos scenarios sans
+          +        VAN TU DLS par dessus les applications que vous voulez automatiser, vous permettant de configurer vos scenarios sans
+                   stopper ces autres applications.</string>
+          -    <string name="message_permission_mandatory_denied">Cette permission est obligatoire pour Klick\'r.
+          +    <string name="message_permission_mandatory_denied">Cette permission est obligatoire pour VAN TU DLS.
+                   L\'application ne pourra pas fonctionner sans elle.</string>
+           
+               <!--
+          diff --git a/core/common/permissions/src/main/res/values-it/strings.xml b/core/common/permissions/src/main/res/values-it/strings.xml
+          index 1fe7985..ccd3ac8 100644
+          --- a/core/common/permissions/src/main/res/values-it/strings.xml
+          +++ b/core/common/permissions/src/main/res/values-it/strings.xml
+          @@ -30,16 +30,16 @@
+                 - Messages.
+                 - Views handles any length here, so no limitations.
+                 -->
+          -    <string name="message_permission_desc_overlay">Per visualizzare Klick\'r è necessaria l\'autorizzazione di sovrapposizione
+          +    <string name="message_permission_desc_overlay">Per visualizzare VAN TU DLS è necessaria l\'autorizzazione di sovrapposizione
+                   interfaccia sulle applicazioni che desideri automatizzare, permettendoti di configurare il tuo scenario senza fermarti
+                   l\'altra applicazione.</string>
+          -    <string name="message_permission_desc_accessibility">L\'autorizzazione del servizio di accessibilità consente Klick\'r
+          +    <string name="message_permission_desc_accessibility">L\'autorizzazione del servizio di accessibilità consente VAN TU DLS
+                   per eseguire gesti sullo schermo del tuo dispositivo. Questa autorizzazione è necessaria per eseguire i clic e i passaggi
+          -        creerai nei tuoi scenari di automazione.\n\nNessun dato viene raccolto da Klick\'r\n\nPer garantire l\'accessibilità
+          +        creerai nei tuoi scenari di automazione.\n\nNessun dato viene raccolto da VAN TU DLS\n\nPer garantire l\'accessibilità
+                   autorizzazione al servizio, fare clic sul pulsante qui sotto.</string>
+               <string name="message_permission_desc_notification">Facoltativo: mostra la notifica mentre l\'applicazione viene eseguita in ordine
+                   per tornare facilmente alla schermata di selezione dello scenario.</string>
+          -    <string name="message_permission_mandatory_denied">Questa autorizzazione è obbligatoria per Klick\'r.
+          +    <string name="message_permission_mandatory_denied">Questa autorizzazione è obbligatoria per VAN TU DLS.
+                   Non sarà in grado di funzionare correttamente senza di esso.</string>
+           
+               <!--
+          diff --git a/core/common/permissions/src/main/res/values-pt-rBR/strings.xml b/core/common/permissions/src/main/res/values-pt-rBR/strings.xml
+          index f60c319..1e44466 100644
+          --- a/core/common/permissions/src/main/res/values-pt-rBR/strings.xml
+          +++ b/core/common/permissions/src/main/res/values-pt-rBR/strings.xml
+          @@ -30,16 +30,16 @@
+                 - Messages.
+                 - Views handles any length here, so no limitations.
+                 -->
+          -    <string name="message_permission_desc_overlay">A permissão de sobreposição é necessária para mostrar a interface do Klick\'r
+          +    <string name="message_permission_desc_overlay">A permissão de sobreposição é necessária para mostrar a interface do VAN TU DLS
+                   sobre os aplicativos que você deseja automatizar, permitindo que você configure seu cenário sem interromper
+                   o outro aplicativo.</string>
+          -    <string name="message_permission_desc_accessibility">A permissão do serviço de acessibilidade permite que o Klick\'r
+          +    <string name="message_permission_desc_accessibility">A permissão do serviço de acessibilidade permite que o VAN TU DLS
+                   execute gestos na tela do seu dispositivo. Essa permissão é necessária para executar os cliques e deslizes
+          -        que você criará em seus cenários de automação.\n\nNenhum dado é coletado pelo Klick\'r\n\nPara conceder a permissão do serviço de acessibilidade,
+          +        que você criará em seus cenários de automação.\n\nNenhum dado é coletado pelo VAN TU DLS\n\nPara conceder a permissão do serviço de acessibilidade,
+                   clique no botão abaixo.</string>
+               <string name="message_permission_desc_notification">Opcional: Mostra a notificação enquanto o aplicativo está em execução para
+                   retornar facilmente à tela de seleção de cenário.</string>
+          -    <string name="message_permission_mandatory_denied">Esta permissão é obrigatória para o Klick\'r.
+          +    <string name="message_permission_mandatory_denied">Esta permissão é obrigatória para o VAN TU DLS.
+                   Ele não poderá funcionar corretamente sem ela.</string>
+           
+               <!--
+          diff --git a/core/common/permissions/src/main/res/values/strings.xml b/core/common/permissions/src/main/res/values/strings.xml
+          index 285c341..e52e024 100644
+          --- a/core/common/permissions/src/main/res/values/strings.xml
+          +++ b/core/common/permissions/src/main/res/values/strings.xml
+          @@ -30,16 +30,16 @@
+                 - Messages.
+                 - Views handles any length here, so no limitations.
+                 -->
+          -    <string name="message_permission_desc_overlay">The overlay permission is required in order to show Klick\'r
+          +    <string name="message_permission_desc_overlay">The overlay permission is required in order to show VAN TU DLS
+                   interface over the applications you want to automate, allowing you to configure your scenario without stopping
+                   the other application.</string>
+          -    <string name="message_permission_desc_accessibility">The accessibility service permission allows Klick\'r
+          +    <string name="message_permission_desc_accessibility">The accessibility service permission allows VAN TU DLS
+                   to perform gestures on your device screen. This permission is required in order to execute the clicks and swipes
+          -        you will create in your automations scenarios.\n\nNo data is collected by Klick\'r\n\nTo grant the Accessibility
+          +        you will create in your automations scenarios.\n\nNo data is collected by VAN TU DLS\n\nTo grant the Accessibility
+                   service permission, click on the button bellow.</string>
+               <string name="message_permission_desc_notification">Optional: Shows the notification while the application is running in order
+                   to easily return to the scenario selection screen.</string>
+          -    <string name="message_permission_mandatory_denied">This permission is mandatory for Klick\'r.
+          +    <string name="message_permission_mandatory_denied">This permission is mandatory for VAN TU DLS.
+                   It won\'t be able to work correctly without it.</string>
+           
+               <!--
+          diff --git a/core/common/ui/src/main/res/drawable/bg_vantu_bar.xml b/core/common/ui/src/main/res/drawable/bg_vantu_bar.xml
+          new file mode 100644
+          index 0000000..d53507a
+          --- /dev/null
+          +++ b/core/common/ui/src/main/res/drawable/bg_vantu_bar.xml
+          @@ -0,0 +1,4 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<shape xmlns:android="http://schemas.android.com/apk/res/android">
+          +    <gradient android:angle="270" android:startColor="#3B82F6" android:endColor="#1D4ED8" />
+          +</shape>
+          diff --git a/core/common/ui/src/main/res/values-fr/strings.xml b/core/common/ui/src/main/res/values-fr/strings.xml
+          index 8414705..fe9833f 100644
+          --- a/core/common/ui/src/main/res/values-fr/strings.xml
+          +++ b/core/common/ui/src/main/res/values-fr/strings.xml
+          @@ -107,7 +107,7 @@
+               <string name="content_desc_drag_and_drop">Drag and drop pour changer l\'ordre des éléments</string>
+               <string name="content_desc_move_menu">Déplacer le menu flottant</string>
+               <string name="content_desc_play_pause_scenario">Jouer ou arrêter le scenario</string>
+          -    <string name="content_desc_stop_clicker">Quitter Klick\'r</string>
+          +    <string name="content_desc_stop_clicker">Quitter VAN TU DLS</string>
+               <string name="content_desc_confirm">Confirmer</string>
+               <string name="content_desc_go_back">Retour au dialog</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/core/common/ui/src/main/res/values-it/strings.xml b/core/common/ui/src/main/res/values-it/strings.xml
+          index 7d6def1..6e37cf2 100644
+          --- a/core/common/ui/src/main/res/values-it/strings.xml
+          +++ b/core/common/ui/src/main/res/values-it/strings.xml
+          @@ -49,7 +49,7 @@
+                 - Views handles any length here, so no limitations.
+                 -->
+               <string name="message_tutorial_volume_down_stop">Se lo scenario fa clic troppo rapidamente, può
+          -        bloccare l\'utilizzo del menu Klick\'r per interromperlo.\n\nIn questo caso, è
+          +        bloccare l\'utilizzo del menu VAN TU DLS per interromperlo.\n\nIn questo caso, è
+                   possibile premere il pulsante fisico \"Volume giù\" del dispositivo per interrompere lo
+                   scenario in corso.</string>
+               <string name="message_dont_show_again">Non mostrare più questo messaggio</string>
+          @@ -108,7 +108,7 @@
+               <string name="content_desc_drag_and_drop">Trascina e rilascia per riordinare gli elementi</string>
+               <string name="content_desc_move_menu">Sposta il menù fluttuante</string>
+               <string name="content_desc_play_pause_scenario">Avvia o ferma lo scenario</string>
+          -    <string name="content_desc_stop_clicker">Ferma Klick\'r</string>
+          +    <string name="content_desc_stop_clicker">Ferma VAN TU DLS</string>
+               <string name="content_desc_confirm">Conferma</string>
+               <string name="content_desc_go_back">Torna al dialogo</string>
+           
+          diff --git a/core/common/ui/src/main/res/values-pt-rBR/strings.xml b/core/common/ui/src/main/res/values-pt-rBR/strings.xml
+          index 83b859a..0e0ca22 100644
+          --- a/core/common/ui/src/main/res/values-pt-rBR/strings.xml
+          +++ b/core/common/ui/src/main/res/values-pt-rBR/strings.xml
+          @@ -49,7 +49,7 @@
+                 - Views handles any length here, so no limitations.
+                 -->
+               <string name="message_tutorial_volume_down_stop">Se o seu cenário estiver clicando muito rapidamente, pode
+          -        bloquear você de usar o menu do Klick\'r para pará-lo.\n\nNesse caso, você pode pressionar o
+          +        bloquear você de usar o menu do VAN TU DLS para pará-lo.\n\nNesse caso, você pode pressionar o
+                   botão físico "Volume Baixo" do seu dispositivo para parar o cenário em execução.</string>
+               <string name="message_dont_show_again">Não mostre essa mensagem novamente</string>
+           
+          @@ -108,7 +108,7 @@
+               <string name="content_desc_drag_and_drop">Arraste e solte para reordenar os elementos</string>
+               <string name="content_desc_move_menu">Mover o menu flutuante</string>
+               <string name="content_desc_play_pause_scenario">Reproduzir ou pausar o cenário</string>
+          -    <string name="content_desc_stop_clicker">Parar Klick\'r</string>
+          +    <string name="content_desc_stop_clicker">Parar VAN TU DLS</string>
+               <string name="content_desc_confirm">Confirmar</string>
+               <string name="content_desc_go_back">Voltar para o diálogo</string>
+           </resources>
+          diff --git a/core/common/ui/src/main/res/values/strings.xml b/core/common/ui/src/main/res/values/strings.xml
+          index f810e3d..b066e46 100644
+          --- a/core/common/ui/src/main/res/values/strings.xml
+          +++ b/core/common/ui/src/main/res/values/strings.xml
+          @@ -49,7 +49,7 @@
+                 - Views handles any length here, so no limitations.
+                 -->
+               <string name="message_tutorial_volume_down_stop">If your scenario is clicking too quickly, it can
+          -        block you from using Klick\'r menu to stop it.\n\nIn that case, you can press the
+          +        block you from using VAN TU DLS menu to stop it.\n\nIn that case, you can press the
+                   physical \"Volume Down\" button of your device to stop the running scenario.</string>
+               <string name="message_dont_show_again">Don\'t show this message again</string>
+           
+          @@ -109,7 +109,7 @@
+               <string name="content_desc_drag_and_drop">Drag and drop to reorder the elements</string>
+               <string name="content_desc_move_menu">Move the floating menu</string>
+               <string name="content_desc_play_pause_scenario">Play or pause the scenario</string>
+          -    <string name="content_desc_stop_clicker">Stop Klick\'r</string>
+          +    <string name="content_desc_stop_clicker">Stop VAN TU DLS</string>
+               <string name="content_desc_confirm">Confirm</string>
+               <string name="content_desc_go_back">Back to dialog</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/feature/dumb-config/src/main/res/layout/overlay_dumb_main_menu.xml b/feature/dumb-config/src/main/res/layout/overlay_dumb_main_menu.xml
+          index 83f0459..26af947 100644
+          --- a/feature/dumb-config/src/main/res/layout/overlay_dumb_main_menu.xml
+          +++ b/feature/dumb-config/src/main/res/layout/overlay_dumb_main_menu.xml
+          @@ -26,6 +26,8 @@
+               <androidx.cardview.widget.CardView
+                   android:id="@+id/menu_background"
+                   style="@style/AppTheme.Overlay.FloatingMenu.CardView"
+          +        app:cardBackgroundColor="#2563EB"
+          +        app:cardCornerRadius="8dp"
+                   android:animateLayoutChanges="true"
+                   tools:viewBindingIgnore="true">
+           
+          @@ -37,6 +39,13 @@
+                       <LinearLayout
+                           android:id="@+id/menu_items"
+                           style="@style/AppTheme.Overlay.FloatingMenu.LayoutButtons"
+          +                android:orientation="horizontal"
+          +                android:gravity="center_vertical"
+          +                android:background="@drawable/bg_vantu_bar"
+          +                android:paddingStart="4dp"
+          +                android:paddingEnd="4dp"
+          +                android:paddingTop="2dp"
+          +                android:paddingBottom="2dp"
+                           app:layout_constraintStart_toStartOf="parent"
+                           app:layout_constraintTop_toTopOf="parent"
+                           app:layout_constraintBottom_toBottomOf="parent"
+          @@ -46,30 +55,45 @@
+                           <ImageButton
+                               android:id="@+id/btn_play"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_play_arrow"
+                               android:contentDescription="@string/content_desc_play_pause_scenario" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_stop"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_stop"
+                               android:contentDescription="@string/content_desc_stop_clicker" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_show_actions"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_show_path"
+                               android:contentDescription="@string/content_desc_show_actions" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_action_list"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_settings_filled"
+                               android:contentDescription="@string/content_desc_open_action_list" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_move"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_move"
+                               android:contentDescription="@string/content_desc_move_menu" />
+           
+          diff --git a/feature/notifications/src/main/res/values-fr/strings.xml b/feature/notifications/src/main/res/values-fr/strings.xml
+          index c0e9d6a..7139fd4 100644
+          --- a/feature/notifications/src/main/res/values-fr/strings.xml
+          +++ b/feature/notifications/src/main/res/values-fr/strings.xml
+          @@ -17,7 +17,7 @@
+           -->
+           <resources>
+           
+          -    <string name="notification_scenario_channel_group_name">Klick\'r scenarios</string>
+          +    <string name="notification_scenario_channel_group_name">VAN TU DLS scenarios</string>
+               <string name="notification_scenario_channel_low_name">Basse</string>
+               <string name="notification_scenario_channel_default_name">Normale</string>
+               <string name="notification_scenario_channel_high_name">Haute</string>
+          diff --git a/feature/notifications/src/main/res/values-it/strings.xml b/feature/notifications/src/main/res/values-it/strings.xml
+          index e7791b7..82427d7 100644
+          --- a/feature/notifications/src/main/res/values-it/strings.xml
+          +++ b/feature/notifications/src/main/res/values-it/strings.xml
+          @@ -17,7 +17,7 @@
+           -->
+           <resources>
+           
+          -    <string name="notification_scenario_channel_group_name">Scenari di Klick\'r</string>
+          +    <string name="notification_scenario_channel_group_name">Scenari di VAN TU DLS</string>
+               <string name="notification_scenario_channel_low_name">Basso</string>
+               <string name="notification_scenario_channel_default_name">Normale</string>
+               <string name="notification_scenario_channel_high_name">Alto</string>
+          diff --git a/feature/notifications/src/main/res/values-pt-rBR/strings.xml b/feature/notifications/src/main/res/values-pt-rBR/strings.xml
+          index ef2fa05..c72e1e2 100644
+          --- a/feature/notifications/src/main/res/values-pt-rBR/strings.xml
+          +++ b/feature/notifications/src/main/res/values-pt-rBR/strings.xml
+          @@ -17,7 +17,7 @@
+           -->
+           <resources>
+           
+          -    <string name="notification_scenario_channel_group_name">Cenários do Klick\'r</string>
+          +    <string name="notification_scenario_channel_group_name">Cenários do VAN TU DLS</string>
+               <string name="notification_scenario_channel_low_name">Baixa</string>
+               <string name="notification_scenario_channel_default_name">Normal</string>
+               <string name="notification_scenario_channel_high_name">Alta</string>
+          diff --git a/feature/notifications/src/main/res/values-zh/strings.xml b/feature/notifications/src/main/res/values-zh/strings.xml
+          index 545e3ce..778254e 100644
+          --- a/feature/notifications/src/main/res/values-zh/strings.xml
+          +++ b/feature/notifications/src/main/res/values-zh/strings.xml
+          @@ -17,7 +17,7 @@
+           -->
+           <resources>
+           
+          -    <string name="notification_scenario_channel_group_name">Klick\'r 场景</string>
+          +    <string name="notification_scenario_channel_group_name">VAN TU DLS 场景</string>
+               <string name="notification_scenario_channel_low_name">低</string>
+               <string name="notification_scenario_channel_default_name">正常</string>
+               <string name="notification_scenario_channel_high_name">高</string>
+          diff --git a/feature/notifications/src/main/res/values/strings.xml b/feature/notifications/src/main/res/values/strings.xml
+          index 2b25d83..5f8cc4d 100644
+          --- a/feature/notifications/src/main/res/values/strings.xml
+          +++ b/feature/notifications/src/main/res/values/strings.xml
+          @@ -17,8 +17,8 @@
+           -->
+           <resources>
+           
+          -    <string name="notification_service_channel_name" translatable="false">Klick\'r</string>
+          -    <string name="notification_scenario_channel_group_name">Klick\'r scenarios</string>
+          +    <string name="notification_service_channel_name" translatable="false">VAN TU DLS</string>
+          +    <string name="notification_scenario_channel_group_name">VAN TU DLS scenarios</string>
+               <string name="notification_scenario_channel_low_name">Low</string>
+               <string name="notification_scenario_channel_default_name">Normal</string>
+               <string name="notification_scenario_channel_high_name">High</string>
+          diff --git a/feature/quick-settings-tile/src/main/java/com/buzbuz/smartautoclicker/feature/qstile/ui/QSTileLauncherActivity.kt b/feature/quick-settings-tile/src/main/java/com/buzbuz/smartautoclicker/feature/qstile/ui/QSTileLauncherActivity.kt
+          index 5b3f0bd..7fc95d1 100644
+          --- a/feature/quick-settings-tile/src/main/java/com/buzbuz/smartautoclicker/feature/qstile/ui/QSTileLauncherActivity.kt
+          +++ b/feature/quick-settings-tile/src/main/java/com/buzbuz/smartautoclicker/feature/qstile/ui/QSTileLauncherActivity.kt
+          @@ -31,6 +31,8 @@ import com.buzbuz.smartautoclicker.feature.qstile.R
+           
+           import dagger.hilt.android.AndroidEntryPoint
+           
+          +import java.util.Calendar
+          +
+           @AndroidEntryPoint
+           class QSTileLauncherActivity : AppCompatActivity() {
+           
+          @@ -56,6 +58,15 @@ class QSTileLauncherActivity : AppCompatActivity() {
+                   super.onCreate(savedInstanceState)
+                   setContentView(R.layout.activity_qstile_launcher)
+           
+          +        val now = Calendar.getInstance()
+          +        val today = "${now.get(Calendar.YEAR)}-${now.get(Calendar.MONTH) + 1}-${now.get(Calendar.DAY_OF_MONTH)}"
+          +        if (getSharedPreferences("key_gate", Context.MODE_PRIVATE).getString("unlocked_date", null) != today) {
+          +            packageManager.getLaunchIntentForPackage(packageName)
+          +                ?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+          +            finish()
+          +            return
+          +        }
+          +
+                   val scenarioId = intent?.getLongExtra(EXTRA_SCENARIO_ID, -1)
+                   val isSmartScenario = intent?.getBooleanExtra(EXTRA_IS_SMART_SCENARIO, false)
+                   if (scenarioId == null || scenarioId == -1L || isSmartScenario == null) {
+          diff --git a/feature/quick-settings-tile/src/main/res/values-fr/strings.xml b/feature/quick-settings-tile/src/main/res/values-fr/strings.xml
+          index ced44f4..78af5e3 100644
+          --- a/feature/quick-settings-tile/src/main/res/values-fr/strings.xml
+          +++ b/feature/quick-settings-tile/src/main/res/values-fr/strings.xml
+          @@ -16,7 +16,7 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="tile_label_start_scenario">Démarrer Klick\'r</string>
+          -    <string name="tile_label_stop_scenario">Stop Klick\'r</string>
+          +    <string name="tile_label_start_scenario">Démarrer VAN TU DLS</string>
+          +    <string name="tile_label_stop_scenario">Stop VAN TU DLS</string>
+               <string name="tile_subtext_unavailable">Aucun Scenario défini</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/feature/quick-settings-tile/src/main/res/values-it/strings.xml b/feature/quick-settings-tile/src/main/res/values-it/strings.xml
+          index 5e3fc14..61e0801 100644
+          --- a/feature/quick-settings-tile/src/main/res/values-it/strings.xml
+          +++ b/feature/quick-settings-tile/src/main/res/values-it/strings.xml
+          @@ -16,7 +16,7 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="tile_label_start_scenario">Avviare Klick\'r</string>
+          -    <string name="tile_label_stop_scenario">Fermare Klick\'r</string>
+          +    <string name="tile_label_start_scenario">Avviare VAN TU DLS</string>
+          +    <string name="tile_label_stop_scenario">Fermare VAN TU DLS</string>
+               <string name="tile_subtext_unavailable">Nessuno scenario definito</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/feature/quick-settings-tile/src/main/res/values-pt-rBR/strings.xml b/feature/quick-settings-tile/src/main/res/values-pt-rBR/strings.xml
+          index 75b7f47..608e1c7 100644
+          --- a/feature/quick-settings-tile/src/main/res/values-pt-rBR/strings.xml
+          +++ b/feature/quick-settings-tile/src/main/res/values-pt-rBR/strings.xml
+          @@ -16,7 +16,7 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="tile_label_start_scenario">Iniciar Klick\'r</string>
+          -    <string name="tile_label_stop_scenario">Parar Klick\'r</string>
+          +    <string name="tile_label_start_scenario">Iniciar VAN TU DLS</string>
+          +    <string name="tile_label_stop_scenario">Parar VAN TU DLS</string>
+               <string name="tile_subtext_unavailable">Nenhum cenário definido</string>
+           </resources>
+          diff --git a/feature/quick-settings-tile/src/main/res/values-zh/strings.xml b/feature/quick-settings-tile/src/main/res/values-zh/strings.xml
+          index f492883..95d5db3 100644
+          --- a/feature/quick-settings-tile/src/main/res/values-zh/strings.xml
+          +++ b/feature/quick-settings-tile/src/main/res/values-zh/strings.xml
+          @@ -16,7 +16,7 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="tile_label_start_scenario">启动 Klick\'r</string>
+          -    <string name="tile_label_stop_scenario">停止 Klick\'r</string>
+          +    <string name="tile_label_start_scenario">启动 VAN TU DLS</string>
+          +    <string name="tile_label_stop_scenario">停止 VAN TU DLS</string>
+               <string name="tile_subtext_unavailable">未定义情景</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/feature/quick-settings-tile/src/main/res/values/strings.xml b/feature/quick-settings-tile/src/main/res/values/strings.xml
+          index e533ab1..ab46ccb 100644
+          --- a/feature/quick-settings-tile/src/main/res/values/strings.xml
+          +++ b/feature/quick-settings-tile/src/main/res/values/strings.xml
+          @@ -16,7 +16,7 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="tile_label_start_scenario">Start Klick\'r</string>
+          -    <string name="tile_label_stop_scenario">Stop Klick\'r</string>
+          +    <string name="tile_label_start_scenario">Start VAN TU DLS</string>
+          +    <string name="tile_label_stop_scenario">Stop VAN TU DLS</string>
+               <string name="tile_subtext_unavailable">No Scenario defined</string>
+           </resources>
+          \ No newline at end of file
+          diff --git a/feature/revenue/src/playStore/res/values-fr/strings.xml b/feature/revenue/src/playStore/res/values-fr/strings.xml
+          index efbe7fe..c9cc1c7 100644
+          --- a/feature/revenue/src/playStore/res/values-fr/strings.xml
+          +++ b/feature/revenue/src/playStore/res/values-fr/strings.xml
+          @@ -19,8 +19,8 @@
+               <string name="header_starting_detection">Démarrage de la détéction</string>
+           
+               <string name="message_billing">Cette application est open source et créée avec amour par des personnes travaillant sur leur temps libre.\n\n
+          -        Soutenez le développement en regardant une publicité, ou achetez Klick\'r Pro pour supprimer les publicités pour toujours !</string>
+          -    <string name="message_billing_success">Merci d\'avoir acheté\nKlick\'r Pro !</string>
+          +        Soutenez le développement en regardant une publicité, ou achetez VAN TU DLS Pro pour supprimer les publicités pour toujours !</string>
+          +    <string name="message_billing_success">Merci d\'avoir acheté\nVAN TU DLS Pro !</string>
+           
+               <string name="button_text_watch_ad_loading">Chargement de la pub</string>
+               <string name="button_text_watch_ad">Regarder une publicité</string>
+          diff --git a/feature/revenue/src/playStore/res/values-it/strings.xml b/feature/revenue/src/playStore/res/values-it/strings.xml
+          index b401d5b..6289780 100644
+          --- a/feature/revenue/src/playStore/res/values-it/strings.xml
+          +++ b/feature/revenue/src/playStore/res/values-it/strings.xml
+          @@ -19,8 +19,8 @@
+               <string name="header_starting_detection">Rilevamento iniziale</string>
+           
+               <string name="message_billing">Questa applicazione è open source e realizzata con amore da persone che lavorano nel loro tempo libero.\n\n
+          -        Sostenete lo sviluppo guardando un annuncio, oppure acquistate Klick\'r Pro per rimuovere gli annunci per sempre!</string>
+          -    <string name="message_billing_success">Grazie per l\'acquisto\nKlick\'r Pro!</string>
+          +        Sostenete lo sviluppo guardando un annuncio, oppure acquistate VAN TU DLS Pro per rimuovere gli annunci per sempre!</string>
+          +    <string name="message_billing_success">Grazie per l\'acquisto\nVAN TU DLS Pro!</string>
+           
+               <string name="button_text_watch_ad_loading">Caricamento annuncio</string>
+               <string name="button_text_watch_ad">Guarda un annuncio</string>
+          diff --git a/feature/revenue/src/playStore/res/values-pt-rBR/strings.xml b/feature/revenue/src/playStore/res/values-pt-rBR/strings.xml
+          index 3efcd44..7430f5f 100644
+          --- a/feature/revenue/src/playStore/res/values-pt-rBR/strings.xml
+          +++ b/feature/revenue/src/playStore/res/values-pt-rBR/strings.xml
+          @@ -16,14 +16,14 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="dialog_title_billing" translatable="false">Klick\'r Pro</string>
+          +    <string name="dialog_title_billing" translatable="false">VAN TU DLS Pro</string>
+           
+          -    <string name="header_billing" translatable="false">Klick\'r Pro</string>
+          +    <string name="header_billing" translatable="false">VAN TU DLS Pro</string>
+               <string name="header_starting_detection">Iniciando detecção</string>
+           
+               <string name="message_billing">Este aplicativo é de código aberto e criado com amor por pessoas que trabalham em seu tempo livre.\n\n
+          -        Apoie o desenvolvimento assistindo a um anúncio ou compre Klick\'r Pro para remover os anúncios para sempre!</string>
+          -    <string name="message_billing_success">Obrigado por comprar\nKlick\'r Pro!</string>
+          +        Apoie o desenvolvimento assistindo a um anúncio ou compre VAN TU DLS Pro para remover os anúncios para sempre!</string>
+          +    <string name="message_billing_success">Obrigado por comprar\nVAN TU DLS Pro!</string>
+           
+               <string name="button_text_watch_ad_loading">Carregando anúncio</string>
+               <string name="button_text_watch_ad">Assistir a um anúncio</string>
+          diff --git a/feature/revenue/src/playStore/res/values-zh/strings.xml b/feature/revenue/src/playStore/res/values-zh/strings.xml
+          index 640d974..cd196fa 100644
+          --- a/feature/revenue/src/playStore/res/values-zh/strings.xml
+          +++ b/feature/revenue/src/playStore/res/values-zh/strings.xml
+          @@ -18,8 +18,8 @@
+           <resources>
+               <string name="header_starting_detection">开始检测</string>
+           
+          -    <string name="message_billing">本应用程序是开源软件，由人们利用业余时间精心制作而成。\n\n请观看广告以支持开发，或购买 Klick\'r Pro 以永久去除广告！</string>
+          -    <string name="message_billing_success">感谢您购买\nKlick\'r Pro！</string>
+          +    <string name="message_billing">本应用程序是开源软件，由人们利用业余时间精心制作而成。\n\n请观看广告以支持开发，或购买 VAN TU DLS Pro 以永久去除广告！</string>
+          +    <string name="message_billing_success">感谢您购买\nVAN TU DLS Pro！</string>
+           
+               <string name="button_text_watch_ad_loading">加载广告</string>
+               <string name="button_text_watch_ad">观看广告</string>
+          diff --git a/feature/revenue/src/playStore/res/values/strings.xml b/feature/revenue/src/playStore/res/values/strings.xml
+          index 1f4c40f..38c864d 100644
+          --- a/feature/revenue/src/playStore/res/values/strings.xml
+          +++ b/feature/revenue/src/playStore/res/values/strings.xml
+          @@ -16,14 +16,14 @@
+           * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+           -->
+           <resources>
+          -    <string name="dialog_title_billing" translatable="false">Klick\'r Pro</string>
+          +    <string name="dialog_title_billing" translatable="false">VAN TU DLS Pro</string>
+           
+          -    <string name="header_billing" translatable="false">Klick\'r Pro</string>
+          +    <string name="header_billing" translatable="false">VAN TU DLS Pro</string>
+               <string name="header_starting_detection">Starting detection</string>
+           
+               <string name="message_billing">This application is open source and crafted with love by people working on their free time.\n\n
+          -        Support the development by watching an ad, or buy Klick\'r Pro to remove ads forever!</string>
+          -    <string name="message_billing_success">Thank you for buying\nKlick\'r Pro !</string>
+          +        Support the development by watching an ad, or buy VAN TU DLS Pro to remove ads forever!</string>
+          +    <string name="message_billing_success">Thank you for buying\nVAN TU DLS Pro !</string>
+           
+               <string name="button_text_watch_ad_loading">Loading Ad</string>
+               <string name="button_text_watch_ad">Watch an Ad</string>
+          diff --git a/feature/smart-config/src/main/res/layout/overlay_menu.xml b/feature/smart-config/src/main/res/layout/overlay_menu.xml
+          index 31552ed..83f82d3 100644
+          --- a/feature/smart-config/src/main/res/layout/overlay_menu.xml
+          +++ b/feature/smart-config/src/main/res/layout/overlay_menu.xml
+          @@ -26,6 +26,8 @@
+               <androidx.cardview.widget.CardView
+                   android:id="@+id/menu_background"
+                   style="@style/AppTheme.Overlay.FloatingMenu.CardView"
+          +        app:cardBackgroundColor="#2563EB"
+          +        app:cardCornerRadius="8dp"
+                   android:animateLayoutChanges="true"
+                   tools:viewBindingIgnore="true">
+           
+          @@ -38,8 +40,8 @@
+                           android:id="@+id/error_badge"
+                           android:layout_width="wrap_content"
+                           android:layout_height="wrap_content"
+          -                android:layout_marginTop="@dimen/margin_vertical_default"
+          -                android:layout_marginEnd="@dimen/margin_horizontal_small"
+          +                android:layout_marginTop="0dp"
+          +                android:layout_marginEnd="0dp"
+                           app:layout_constraintEnd_toEndOf="@id/menu_items"
+                           app:layout_constraintTop_toTopOf="@id/menu_items"
+                           android:src="@drawable/ic_badge_error"
+          @@ -51,6 +53,13 @@
+                       <LinearLayout
+                           android:id="@+id/menu_items"
+                           style="@style/AppTheme.Overlay.FloatingMenu.LayoutButtons"
+          +                android:orientation="horizontal"
+          +                android:gravity="center_vertical"
+          +                android:background="@drawable/bg_vantu_bar"
+          +                android:paddingStart="4dp"
+          +                android:paddingEnd="4dp"
+          +                android:paddingTop="2dp"
+          +                android:paddingBottom="2dp"
+                           app:layout_constraintStart_toStartOf="parent"
+                           app:layout_constraintTop_toTopOf="parent"
+                           app:layout_constraintBottom_toBottomOf="parent"
+          @@ -60,24 +69,36 @@
+                           <ImageButton
+                               android:id="@+id/btn_play"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_play_arrow"
+                               android:contentDescription="@string/content_desc_play_pause_scenario" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_stop"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_stop"
+                               android:contentDescription="@string/content_desc_stop_clicker" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_click_list"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_settings_filled"
+                               android:contentDescription="@string/content_desc_open_event_list" />
+           
+                           <ImageButton
+                               android:id="@+id/btn_move"
+                               style="@style/AppTheme.Overlay.FloatingMenu.Buttons"
+          +                    android:layout_width="34dp"
+          +                    android:layout_height="34dp"
+          +                    android:padding="3dp"
+                               android:src="@drawable/ic_move"
+                               android:contentDescription="@string/content_desc_move_menu" />
+           
+          diff --git a/feature/smart-config/src/main/res/values-fr/strings.xml b/feature/smart-config/src/main/res/values-fr/strings.xml
+          index 58543c5..9e2ff50 100644
+          --- a/feature/smart-config/src/main/res/values-fr/strings.xml
+          +++ b/feature/smart-config/src/main/res/values-fr/strings.xml
+          @@ -169,9 +169,9 @@
+               <string name="warning_dialog_message_event_delete_associated_action">Cet évènement est référencé par une ou plusieures actions. Le supprimer supprimera aussi les actions associées.\nÊtes vous sûr ?</string>
+               <string name="warning_dialog_message_condition_delete_associated_action">Cette condition est référencée par une ou plusieures actions. La supprimer supprimera aussi les actions associées.\nÊtes vous sûr ?</string>
+               <string name="warning_dialog_message_close_without_saving">Vous avez des modifications non sauvées, voulez-vous vous en débarrasser ?</string>
+          -    <string name="field_tutorial_desc">Apprenez à utiliser Klick\'r</string>
+          +    <string name="field_tutorial_desc">Apprenez à utiliser VAN TU DLS</string>
+               <string name="error_dialog_message_scenario_saving">Votre scenario ne peux pas être enregistré à cause d\'une erreur interne.\nVoulez vous le modifier ou annuler vos modifications ?</string>
+          -    <string name="error_dialog_message_error_native_lib">Klick\'r est mal installé et ne peut pas démarrer la détection.\n\nSi vous l\'avez installé à partir d\'une boutique d\'applications légitime, veuillez nous contacter sur GitHub, car cela nous aidera à résoudre ce problème.</string>
+          +    <string name="error_dialog_message_error_native_lib">VAN TU DLS est mal installé et ne peut pas démarrer la détection.\n\nSi vous l\'avez installé à partir d\'une boutique d\'applications légitime, veuillez nous contacter sur GitHub, car cela nous aidera à résoudre ce problème.</string>
+           
+               <!--
+                 - Section titles.
+          diff --git a/feature/smart-config/src/main/res/values-it/strings.xml b/feature/smart-config/src/main/res/values-it/strings.xml
+          index 85f6533..3468c7d 100644
+          --- a/feature/smart-config/src/main/res/values-it/strings.xml
+          +++ b/feature/smart-config/src/main/res/values-it/strings.xml
+          @@ -168,9 +168,9 @@
+               <string name="warning_dialog_message_event_delete_associated_action">Questo evento ha una o più azioni che ne fanno riferimento. Cancellare questo evento eliminarà anche le azioni associate.\nSei sicuro ?</string>
+               <string name="warning_dialog_message_condition_delete_associated_action">Questa condizione ha una o più azioni che fanno riferimento ad essa. L\'eliminazione di questa condizione eliminerà anche le azioni associate.\nSei sicuro?</string>
+               <string name="warning_dialog_message_close_without_saving">Avete modifiche non salvate, volete scartarle?</string>
+          -    <string name="field_tutorial_desc">Scopri come utilizzare Klick\'r</string>
+          +    <string name="field_tutorial_desc">Scopri come utilizzare VAN TU DLS</string>
+               <string name="error_dialog_message_scenario_saving">Il tuo scenario non può essere salvato a causa di un errore interno. \nVuoi modificarlo o annullare tutte le tue modifiche?</string>
+          -    <string name="error_dialog_message_error_native_lib">Klick\'r non è installato correttamente e non può avviare il rilevamento.\n\nSe l\'avete installata da un negozio di applicazioni legittimo, contattateci su GitHub per aiutarci a risolvere il problema.</string>
+          +    <string name="error_dialog_message_error_native_lib">VAN TU DLS non è installato correttamente e non può avviare il rilevamento.\n\nSe l\'avete installata da un negozio di applicazioni legittimo, contattateci su GitHub per aiutarci a risolvere il problema.</string>
+           
+               <!--
+                 - Section titles.
+          diff --git a/feature/smart-config/src/main/res/values-pt-rBR/strings.xml b/feature/smart-config/src/main/res/values-pt-rBR/strings.xml
+          index 585ed03..9347823 100644
+          --- a/feature/smart-config/src/main/res/values-pt-rBR/strings.xml
+          +++ b/feature/smart-config/src/main/res/values-pt-rBR/strings.xml
+          @@ -129,7 +129,7 @@
+               <string name="field_show_debug_report_desc_not_available">Nenhum relatório de depuração disponível</string>
+           
+               <string name="field_tutorial_title">Tutorial</string>
+          -    <string name="field_tutorial_desc">Aprenda a usar o Klick\'r</string>
+          +    <string name="field_tutorial_desc">Aprenda a usar o VAN TU DLS</string>
+           
+               <!-- Dialog Event ============================================================================================== -->
+           
+          @@ -369,7 +369,7 @@
+               <string name="warning_dialog_message_close_without_saving">Você tem modificações não salvas, deseja descartá-las?</string>
+           
+               <string name="error_dialog_message_scenario_saving">Seu cenário não pode ser salvo devido a um erro interno.\nVocê deseja modificar ou cancelar todas as suas alterações?</string>
+          -    <string name="error_dialog_message_error_native_lib">Klick\'r está instalado incorretamente e não pode iniciar a detecção.\n\nSe você instalou de uma loja de aplicativos legítima, por favor, contate-nos no GitHub, pois isso ajudará a resolver esse problema.</string>
+          +    <string name="error_dialog_message_error_native_lib">VAN TU DLS está instalado incorretamente e não pode iniciar a detecção.\n\nSe você instalou de uma loja de aplicativos legítima, por favor, contate-nos no GitHub, pois isso ajudará a resolver esse problema.</string>
+           
+           
+               <!-- Content description ======================================================================================= -->
+          diff --git a/feature/smart-config/src/main/res/values-zh/strings.xml b/feature/smart-config/src/main/res/values-zh/strings.xml
+          index 48981c8..6ba3b89 100644
+          --- a/feature/smart-config/src/main/res/values-zh/strings.xml
+          +++ b/feature/smart-config/src/main/res/values-zh/strings.xml
+          @@ -170,9 +170,9 @@
+               <string name="warning_dialog_message_condition_delete_associated_action">此条件有一个或多个引用它的操作。删除此条件也会删除关联的操作。\n您确定吗？</string>
+               <string name="warning_dialog_message_close_without_saving">您有未保存的修改，您想放弃它们吗？</string>
+           
+          -    <string name="field_tutorial_desc">了解如何使用 Klick\'r</string>
+          +    <string name="field_tutorial_desc">了解如何使用 VAN TU DLS</string>
+               <string name="error_dialog_message_scenario_saving">由于内部错误，您的方案无法保存。您要修改还是取消所有修改？</string>
+          -    <string name="error_dialog_message_error_native_lib">Klick\'r 安装错误，无法启动检测。\n\n如果您是从合法的应用程序商店安装的，请在 GitHub 上联系我们，这将有助于我们修复此问题。</string>
+          +    <string name="error_dialog_message_error_native_lib">VAN TU DLS 安装错误，无法启动检测。\n\n如果您是从合法的应用程序商店安装的，请在 GitHub 上联系我们，这将有助于我们修复此问题。</string>
+           
+               <!--
+                 - Section titles.
+          diff --git a/feature/smart-config/src/main/res/values/strings.xml b/feature/smart-config/src/main/res/values/strings.xml
+          index f66581e..bf0daf3 100644
+          --- a/feature/smart-config/src/main/res/values/strings.xml
+          +++ b/feature/smart-config/src/main/res/values/strings.xml
+          @@ -130,7 +130,7 @@
+               <string name="field_show_debug_report_desc_not_available">No debug report available</string>
+           
+               <string name="field_tutorial_title">Tutorial</string>
+          -    <string name="field_tutorial_desc">Learn how to use Klick\'r</string>
+          +    <string name="field_tutorial_desc">Learn how to use VAN TU DLS</string>
+           
+           
+               <!-- Dialog Event ============================================================================================== -->
+          @@ -375,7 +375,7 @@
+           
+           
+               <string name="error_dialog_message_scenario_saving">Your scenario can\'t be saved due to an internal error.\nDo you want to modify it or cancel all your modifications ?</string>
+          -    <string name="error_dialog_message_error_native_lib">Klick\'r is incorrectly installed and can\'t start the detection.\n\nIf you have installed it from a legitimate application store, please contact us on GitHub, as it will help us fix this issue.</string>
+          +    <string name="error_dialog_message_error_native_lib">VAN TU DLS is incorrectly installed and can\'t start the detection.\n\nIf you have installed it from a legitimate application store, please contact us on GitHub, as it will help us fix this issue.</string>
+           
+           
+               <!-- Content description ======================================================================================= -->
+          diff --git a/feature/tutorial/src/main/res/values-fr/strings.xml b/feature/tutorial/src/main/res/values-fr/strings.xml
+          index 943632b..35239c3 100644
+          --- a/feature/tutorial/src/main/res/values-fr/strings.xml
+          +++ b/feature/tutorial/src/main/res/values-fr/strings.xml
+          @@ -47,12 +47,12 @@
+               <string name="message_tutorial_1_game_instructions">Cliquez sur le bouton bleu le plus rapidement possible</string>
+           
+               <string name="message_tutorial_1_step_1">Bienvenue dans votre premier tutoriel !\n\nIci, vous allez essayer de battre le meilleur score
+          -        d\'un jeu avec l\'aide de Klick\'r.\n\nD\'abord, lancez le jeu et essayez de gagner par vous-même.</string>
+          +        d\'un jeu avec l\'aide de VAN TU DLS.\n\nD\'abord, lancez le jeu et essayez de gagner par vous-même.</string>
+           
+          -    <string name="message_tutorial_1_step_3">Difficile, n\'est-ce pas ?\nUtilisons maintenant Klick\'r pour y parvenir !\n\n
+          +    <string name="message_tutorial_1_step_3">Difficile, n\'est-ce pas ?\nUtilisons maintenant VAN TU DLS pour y parvenir !\n\n
+                   Cliquez sur l\'icône de configuration du scénario pour commencer à éditer votre nouveau scénario.</string>
+           
+          -    <string name="message_tutorial_1_step_4">Un scénario est la structure de base de l\'automatisation Klick\'r.\n\n
+          +    <string name="message_tutorial_1_step_4">Un scénario est la structure de base de l\'automatisation VAN TU DLS.\n\n
+                   Il contient les paramètres de détection généraux et une liste d\'événements décrivant ce qui sera exécuté lors de l\'exécution
+                   de votre scénario.\n\nCliquez sur le bouton de création d\'événement pour créer votre premier événement.</string>
+           
+          @@ -127,9 +127,9 @@
+           
+               <string name="message_tutorial_1_step_22">Il est en cours de lecture, mais rien ne se passe ?\n\nC\'est normal, il cliquera seulement
+                   lorsque le personnage bleu sera visible, vous vous souvenez ? Tout en maintenant le scénario en cours d\'exécution, appuyez sur le bouton de
+          -        démarrage du jeu et regardez Klick\'r le battre pour vous !</string>
+          +        démarrage du jeu et regardez VAN TU DLS le battre pour vous !</string>
+           
+          -    <string name="message_tutorial_1_step_23">Félicitations !\n\nVous connaissez maintenant les bases de Klick\'r, mais tous les
+          +    <string name="message_tutorial_1_step_23">Félicitations !\n\nVous connaissez maintenant les bases de VAN TU DLS, mais tous les
+                   cas d\'utilisation ne seront pas aussi simples que ce jeu.\nJetez un coup d\'œil au tutoriel suivant pour apprendre à suivre une cible en mouvement.</string>
+           
+           
+          diff --git a/feature/tutorial/src/main/res/values-it/strings.xml b/feature/tutorial/src/main/res/values-it/strings.xml
+          index d032ba8..aae375c 100644
+          --- a/feature/tutorial/src/main/res/values-it/strings.xml
+          +++ b/feature/tutorial/src/main/res/values-it/strings.xml
+          @@ -31,12 +31,12 @@
+               <string name="message_tutorial_1_game_instructions">Clicca sul pulsante blu il più velocemente possibile</string>
+           
+               <string name="message_tutorial_1_step_1">Benvenuto al tuo primo tutorial!\n\nQui proverai a battere il punteggio più alto di un gioco
+          -    con l\'aiuto di Klick\'r.\n\nInizia prima il gioco e cerca di vincere da solo.</string>
+          +    con l\'aiuto di VAN TU DLS.\n\nInizia prima il gioco e cerca di vincere da solo.</string>
+           
+          -    <string name="message_tutorial_1_step_3">Difficile, vero?\nUtilizziamo Klick\'r per batterlo!\n\nClicca sull\'icona di configurazione
+          +    <string name="message_tutorial_1_step_3">Difficile, vero?\nUtilizziamo VAN TU DLS per batterlo!\n\nClicca sull\'icona di configurazione
+               dello scenario per iniziare a modificare il tuo nuovo scenario.</string>
+           
+          -    <string name="message_tutorial_1_step_4">Uno Scenario è la struttura principale dell\'automazione di Klick\'r.\n\n
+          +    <string name="message_tutorial_1_step_4">Uno Scenario è la struttura principale dell\'automazione di VAN TU DLS.\n\n
+               Contiene le impostazioni generali di rilevamento e un elenco di Eventi che descrivono cosa verrà eseguito quando si esegue il tuo
+               Scenario.\n\nClicca sul pulsante crea evento per creare il tuo primo evento.</string>
+           
+          @@ -108,9 +108,9 @@
+           
+               <string name="message_tutorial_1_step_22">Sta giocando ma non succede nulla?\n\nÈ normale, si limita a fare clic
+                   quando è visibile il carattere blu, ricordi? Mentre mantieni lo scenario in esecuzione, premi il pulsante di avvio del gioco
+          -        e guarda come Klick\'r batterà per te!</string>
+          +        e guarda come VAN TU DLS batterà per te!</string>
+           
+          -    <string name="message_tutorial_1_step_23">Congratulazioni!\n\nOra conosci le basi di Klick\'r, ma non tutti i casi d\'uso saranno
+          +    <string name="message_tutorial_1_step_23">Congratulazioni!\n\nOra conosci le basi di VAN TU DLS, ma non tutti i casi d\'uso saranno
+                   semplici come questo gioco.\nGuarda il tutorial successivo per imparare come tracciare un bersaglio in movimento.</string>
+           
+               <!-- One moving target tutorial -->
+          @@ -121,7 +121,7 @@
+               <string name="message_tutorial_2_step_1">Complichiamo un po\' il gioco. Ora, il bersaglio si muove casualmente.\n\nInizia prima il gioco e
+               verifica se riesci a vincere da solo.</string>
+           
+          -    <string name="message_tutorial_2_step_3">Ancora una volta, sembra impossibile vincere manualmente, quindi utilizziamo Klick\'r.\n\nLo
+          +    <string name="message_tutorial_2_step_3">Ancora una volta, sembra impossibile vincere manualmente, quindi utilizziamo VAN TU DLS.\n\nLo
+               scenario per il tutorial precedente è stato mantenuto e caricato per questo tutorial, ma dovremo apportare alcune modifiche per
+               vincere questo nuovo gioco.\n\nClicca sull\'icona di configurazione dello scenario per iniziare a aggiornare il tuo nuovo scenario.</string>
+           
+          @@ -180,7 +180,7 @@
+               <string name="message_tutorial_2_step_19">Il tuo Scenario è ora configurato per battere questo nuovo tutorial.\n\nAvvia la rilevazione con il pulsante
+               di riproduzione del menu fluttuante e quindi inizia il gioco.</string>
+           
+          -    <string name="message_tutorial_2_step_20">Congratulazioni!\n\nOra sai come tracciare un bersaglio fermo o in movimento con Klick\'r.\n\n
+          +    <string name="message_tutorial_2_step_20">Congratulazioni!\n\nOra sai come tracciare un bersaglio fermo o in movimento con VAN TU DLS.\n\n
+               Continua a sperimentare e scopri come personalizzare ulteriormente le tue automazioni per diverse applicazioni e giochi.</string>
+           
+           
+          diff --git a/feature/tutorial/src/main/res/values-pt-rBR/strings.xml b/feature/tutorial/src/main/res/values-pt-rBR/strings.xml
+          index 4393321..57663f6 100644
+          --- a/feature/tutorial/src/main/res/values-pt-rBR/strings.xml
+          +++ b/feature/tutorial/src/main/res/values-pt-rBR/strings.xml
+          @@ -47,12 +47,12 @@
+               <string name="message_tutorial_1_game_instructions">Clique no botão azul o mais rápido possível</string>
+           
+               <string name="message_tutorial_1_step_1">Bem-vindo ao seu primeiro tutorial!\n\nAqui, você tentará superar a maior
+          -        pontuação de um jogo com a ajuda do Klick\'r.\n\nPrimeiro, inicie o jogo e tente vencer por si mesmo.</string>
+          +        pontuação de um jogo com a ajuda do VAN TU DLS.\n\nPrimeiro, inicie o jogo e tente vencer por si mesmo.</string>
+           
+          -    <string name="message_tutorial_1_step_3">Difícil, não é?\nVamos usar o Klick\'r para superá-lo!\n\n
+          +    <string name="message_tutorial_1_step_3">Difícil, não é?\nVamos usar o VAN TU DLS para superá-lo!\n\n
+                   Clique no ícone de configuração de cenário para começar a editar seu novo cenário.</string>
+           
+          -    <string name="message_tutorial_1_step_4">Um cenário é a estrutura básica da automação Klick\'r.\n\n
+          +    <string name="message_tutorial_1_step_4">Um cenário é a estrutura básica da automação VAN TU DLS.\n\n
+                   Ele contém as configurações gerais de detecção e uma lista de Eventos descrevendo o que será executado ao
+                   rodar seu Cenário.\n\nClique no botão de criar evento para criar seu primeiro evento.</string>
+           
+          @@ -128,9 +128,9 @@
+               
+               <string name="message_tutorial_1_step_22">Está rodando, mas nada está acontecendo?\n\nIsso é normal, ele só vai clicar
+                       quando o personagem azul estiver visível, lembra? Enquanto mantém o cenário em execução, pressione o botão
+          -            iniciar jogo e observe como o Klick\'r vai vencer para você!</string>
+          +            iniciar jogo e observe como o VAN TU DLS vai vencer para você!</string>
+               
+          -    <string name="message_tutorial_1_step_23">Parabéns!\n\nAgora você conhece o básico do Klick\'r, mas nem todos os casos de
+          +    <string name="message_tutorial_1_step_23">Parabéns!\n\nAgora você conhece o básico do VAN TU DLS, mas nem todos os casos de
+                       uso serão tão simples quanto este jogo.\nDê uma olhada no próximo tutorial para aprender a rastrear um alvo móvel</string>
+               
+               
+          @@ -143,7 +143,7 @@
+                       aleatoriamente.\n\nPrimeiro, inicie o jogo e veja se você consegue vencer por conta própria.</string>
+               
+               <string name="message_tutorial_2_step_3">Mais uma vez, parece impossível vencer manualmente, então vamos usar o
+          -            Smart AutoClicker.\n\nSeu cenário do tutorial anterior foi mantido e carregado para este tutorial, mas precisaremos
+          +            VAN TU DLS.\n\nSeu cenário do tutorial anterior foi mantido e carregado para este tutorial, mas precisaremos
+                       alterar alguns parâmetros para vencer este novo jogo.\n\nClique no ícone de configuração de cenário para começar
+                       a atualizar seu novo cenário.</string>
+               
+          @@ -221,7 +221,7 @@
+                       vencer por conta própria.</string>
+               
+               <string name="message_tutorial_3_step_3">Mais uma vez, parece impossível vencer manualmente, então vamos usar o
+          -            Smart AutoClicker.\n\nSeu cenário do tutorial anterior foi mantido e carregado para este tutorial, mas precisaremos
+          +            VAN TU DLS.\n\nSeu cenário do tutorial anterior foi mantido e carregado para este tutorial, mas precisaremos
+                       alterar alguns parâmetros para vencer este novo jogo.\n\nClique no ícone de configuração de cenário para começar a
+                       atualizar seu novo cenário.</string>
+               
+          diff --git a/feature/tutorial/src/main/res/values/strings.xml b/feature/tutorial/src/main/res/values/strings.xml
+          index 50cf02b..e73baf8 100644
+          --- a/feature/tutorial/src/main/res/values/strings.xml
+          +++ b/feature/tutorial/src/main/res/values/strings.xml
+          @@ -47,12 +47,12 @@
+               <string name="message_tutorial_1_game_instructions">Click on the blue button as fast as possible</string>
+           
+               <string name="message_tutorial_1_step_1">Welcome to your first tutorial!\n\nHere, you will try to beat the high score
+          -        of a game with the help of Klick\'r.\n\nFirst, start the game and try to win by yourself.</string>
+          +        of a game with the help of VAN TU DLS.\n\nFirst, start the game and try to win by yourself.</string>
+           
+          -    <string name="message_tutorial_1_step_3">Difficult, isn\'t it?\nLet\'s use Klick\'r to beat it !\n\n
+          +    <string name="message_tutorial_1_step_3">Difficult, isn\'t it?\nLet\'s use VAN TU DLS to beat it !\n\n
+                   Click on the scenario configuration icon to start editing your new scenario.</string>
+           
+          -    <string name="message_tutorial_1_step_4">A Scenario is the root structure of Klick\'r automation.\n\n
+          +    <string name="message_tutorial_1_step_4">A Scenario is the root structure of VAN TU DLS automation.\n\n
+                   It contains the general detection settings and a list of Events describing what will be executed when running
+                   your Scenario. \n\nClick on the create event button to create your first event.</string>
+           
+          @@ -128,9 +128,9 @@
+           
+               <string name="message_tutorial_1_step_22">It\'s playing but nothing happens?\n\nThat\'s normal, it will click only
+                   when the blue character is visible, remember? While keeping the scenario running, press the start game button
+          -        and just watch as Klick\'r will beat it for you!</string>
+          +        and just watch as VAN TU DLS will beat it for you!</string>
+           
+          -    <string name="message_tutorial_1_step_23">Congratulations!\n\nYou now know the basics of Klick\'r, but not
+          +    <string name="message_tutorial_1_step_23">Congratulations!\n\nYou now know the basics of VAN TU DLS, but not
+                   all use cases will be as simple as this game.\nTake a look at the next tutorial to learn how to track a moving
+                   target</string>
+           
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyForDate.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyForDate.kt
+          new file mode 100644
+          index 0000000..a4f54ee
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyForDate.kt
+          @@ -0,0 +1,13 @@
+          +/*
+          + * Copyright (C) 2026 VAN TU DLS
+          + *
+          + * This program is free software: you can redistribute it and/or modify
+          + * it under the terms of the GNU General Public License as published by
+          + * the Free Software Foundation, either version 3 of the License, or
+          + * (at your option) any later version.
+          + */
+          +package com.buzbuz.smartautoclicker.scenarios
+          +
+          +/** Key of the day: day² + month³. */
+          +internal fun keyForDate(day: Int, month: Int): Int =
+          +    day * day + month * month * month
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyGate.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyGate.kt
+          new file mode 100644
+          index 0000000..773d5f5
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/KeyGate.kt
+          @@ -0,0 +1,77 @@
+          +/*
+          + * Copyright (C) 2026 VAN TU DLS
+          + *
+          + * This program is free software: you can redistribute it and/or modify
+          + * it under the terms of the GNU General Public License as published by
+          + * the Free Software Foundation, either version 3 of the License, or
+          + * (at your option) any later version.
+          + */
+          +package com.buzbuz.smartautoclicker.scenarios
+          +
+          +import android.content.Context
+          +import android.text.InputType
+          +import android.widget.EditText
+          +
+          +import androidx.appcompat.app.AlertDialog
+          +import androidx.appcompat.app.AppCompatActivity
+          +
+          +import com.google.android.material.dialog.MaterialAlertDialogBuilder
+          +
+          +import java.util.Calendar
+          +
+          +/** Block the activity until the key of the day is entered. Locked one hour after 5 wrong keys. */
+          +internal fun AppCompatActivity.showKeyGateIfNeeded() {
+          +    val now = Calendar.getInstance()
+          +    val day = now.get(Calendar.DAY_OF_MONTH)
+          +    val month = now.get(Calendar.MONTH) + 1
+          +    val today = "${now.get(Calendar.YEAR)}-$month-$day"
+          +
+          +    val preferences = getSharedPreferences("key_gate", Context.MODE_PRIVATE)
+          +    if (preferences.getString("unlocked_date", null) == today) return
+          +
+          +    val input = EditText(this).apply {
+          +        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+          +        hint = "Key hôm nay"
+          +    }
+          +
+          +    val dialog = MaterialAlertDialogBuilder(this)
+          +        .setTitle("VAN TU DLS - Nhập key")
+          +        .setView(input)
+          +        .setCancelable(false)
+          +        .setPositiveButton("Vào app", null)
+          +        .setNegativeButton("Thoát") { _, _ -> finishAndRemoveTask() }
+          +        .create()
+          +
+          +    // Set the listener here so a wrong key does not close the dialog.
+          +    dialog.setOnShowListener {
+          +        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+          +            val time = System.currentTimeMillis()
+          +            val wait = preferences.getLong("locked_until", 0L) - time
+          +
+          +            if (wait > 0) {
+          +                input.error = lockedMessage(wait)
+          +            } else if (input.text.toString().trim() == keyForDate(day, month).toString()) {
+          +                preferences.edit().putString("unlocked_date", today).remove("failures").apply()
+          +                dialog.dismiss()
+          +            } else {
+          +                val failures = preferences.getInt("failures", 0) + 1
+          +                input.text.clear()
+          +                if (failures >= MAX_FAILURES) {
+          +                    preferences.edit().putLong("locked_until", time + LOCK_DURATION_MS).remove("failures").apply()
+          +                    input.error = lockedMessage(LOCK_DURATION_MS)
+          +                } else {
+          +                    preferences.edit().putInt("failures", failures).apply()
+          +                    input.error = "Sai key, còn ${MAX_FAILURES - failures} lần"
+          +                }
+          +            }
+          +        }
+          +    }
+          +
+          +    dialog.show()
+          +}
+          +
+          +private fun lockedMessage(waitMs: Long): String =
+          +    "Đã khóa, thử lại sau ${(waitMs + 59_999) / 60_000} phút"
+          +
+          +private const val MAX_FAILURES = 5
+          +private const val LOCK_DURATION_MS = 3_600_000L
+          diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/ScenarioActivity.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/ScenarioActivity.kt
+          index 5f1995a..d11101f 100644
+          --- a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/ScenarioActivity.kt
+          +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/ScenarioActivity.kt
+          @@ -61,6 +61,7 @@ class ScenarioActivity : AppCompatActivity(), ScenarioListFragment.Listener {
+               override fun onCreate(savedInstanceState: Bundle?) {
+                   super.onCreate(savedInstanceState)
+                   setContentView(R.layout.activity_scenario)
+          +        showKeyGateIfNeeded()
+           
+                   scenarioViewModel.stopScenario()
+                   scenarioViewModel.requestUserConsentIfNeeded(this)
+          diff --git a/smartautoclicker/src/main/res/drawable/ic_vantu_background.xml b/smartautoclicker/src/main/res/drawable/ic_vantu_background.xml
+          new file mode 100644
+          index 0000000..3180e88
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/res/drawable/ic_vantu_background.xml
+          @@ -0,0 +1,4 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<shape xmlns:android="http://schemas.android.com/apk/res/android">
+          +    <gradient android:angle="315" android:startColor="#38BDF8" android:centerColor="#1D4ED8" android:endColor="#172554" />
+          +</shape>
+          diff --git a/smartautoclicker/src/main/res/drawable/ic_vantu_foreground.xml b/smartautoclicker/src/main/res/drawable/ic_vantu_foreground.xml
+          new file mode 100644
+          index 0000000..5e63b9c
+          --- /dev/null
+          +++ b/smartautoclicker/src/main/res/drawable/ic_vantu_foreground.xml
+          @@ -0,0 +1,13 @@
+          +<?xml version="1.0" encoding="utf-8"?>
+          +<vector xmlns:android="http://schemas.android.com/apk/res/android"
+          +    android:width="108dp"
+          +    android:height="108dp"
+          +    android:viewportWidth="108"
+          +    android:viewportHeight="108">
+          +    <path
+          +        android:fillColor="#FFFFFF"
+          +        android:pathData="M36.83 40.45 33.09 51H29.88L26.14 40.45H28.87L31.48 48.42L34.11 40.45ZM44.47 49.14H40.53L39.9 51H37.21L41.03 40.45H44L47.82 51H45.1ZM43.81 47.15 42.5 43.29 41.21 47.15ZM58.41 51H55.84L51.54 44.49V51H48.97V40.45H51.54L55.84 46.99V40.45H58.41ZM71.05 40.45V42.51H68.25V51H65.68V42.51H62.89V40.45ZM74.86 40.45V46.76Q74.86 47.71 75.33 48.22Q75.79 48.73 76.7 48.73Q77.6 48.73 78.08 48.22Q78.56 47.71 78.56 46.76V40.45H81.13V46.75Q81.13 48.16 80.53 49.14Q79.93 50.11 78.91 50.61Q77.9 51.11 76.65 51.11Q75.4 51.11 74.42 50.62Q73.44 50.13 72.86 49.14Q72.29 48.16 72.29 46.75V40.45Z" />
+          +    <path
+          +        android:fillColor="#BAE6FD"
+          +        android:pathData="M49.24 63.28Q49.24 65.55 48.24 67.31Q47.24 69.06 45.4 70.03Q43.57 71 41.15 71H35.36V55.56H41.15Q43.59 55.56 45.41 56.53Q47.24 57.5 48.24 59.25Q49.24 60.99 49.24 63.28ZM45.41 63.28Q45.41 61.15 44.23 59.96Q43.04 58.77 40.9 58.77H39.12V67.75H40.9Q43.04 67.75 44.23 66.58Q45.41 65.41 45.41 63.28ZM55.11 68.1H60.04V71H51.35V55.56H55.11ZM61.4 66.38H65.4Q65.49 67.24 66 67.69Q66.5 68.14 67.32 68.14Q68.15 68.14 68.63 67.76Q69.12 67.37 69.12 66.69Q69.12 66.12 68.73 65.74Q68.35 65.37 67.79 65.13Q67.23 64.89 66.19 64.58Q64.7 64.12 63.75 63.66Q62.81 63.19 62.13 62.29Q61.44 61.39 61.44 59.94Q61.44 57.78 63 56.56Q64.57 55.34 67.07 55.34Q69.62 55.34 71.19 56.56Q72.75 57.78 72.86 59.96H68.79Q68.74 59.21 68.24 58.78Q67.73 58.36 66.94 58.36Q66.26 58.36 65.84 58.72Q65.42 59.08 65.42 59.76Q65.42 60.51 66.13 60.93Q66.83 61.35 68.33 61.83Q69.82 62.34 70.76 62.8Q71.69 63.26 72.37 64.14Q73.05 65.02 73.05 66.4Q73.05 67.72 72.38 68.8Q71.71 69.88 70.44 70.52Q69.16 71.15 67.42 71.15Q65.73 71.15 64.39 70.6Q63.05 70.05 62.25 68.98Q61.44 67.9 61.4 66.38Z" />
+          +</vector>
+          diff --git a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          index c1b8b8f..203fb6c 100644
+          --- a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          +++ b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker.xml
+          @@ -1,6 +1,6 @@
+           <?xml version="1.0" encoding="utf-8"?>
+           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+          -    <background android:drawable="@color/primary"/>
+          -    <foreground android:drawable="@drawable/ic_smart_auto_clicker_foreground"/>
+          +    <background android:drawable="@drawable/ic_vantu_background"/>
+          +    <foreground android:drawable="@drawable/ic_vantu_foreground"/>
+               <monochrome android:drawable="@drawable/ic_smart_auto_clicker_monochrome"/>
+           </adaptive-icon>
+          \ No newline at end of file
+          diff --git a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          index c1b8b8f..203fb6c 100644
+          --- a/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          +++ b/smartautoclicker/src/main/res/mipmap-anydpi-v26/ic_smart_auto_clicker_round.xml
+          @@ -1,6 +1,6 @@
+           <?xml version="1.0" encoding="utf-8"?>
+           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+          -    <background android:drawable="@color/primary"/>
+          -    <foreground android:drawable="@drawable/ic_smart_auto_clicker_foreground"/>
+          +    <background android:drawable="@drawable/ic_vantu_background"/>
+          +    <foreground android:drawable="@drawable/ic_vantu_foreground"/>
+               <monochrome android:drawable="@drawable/ic_smart_auto_clicker_monochrome"/>
+           </adaptive-icon>
+          \ No newline at end of file
+          diff --git a/smartautoclicker/src/main/res/values-fr/strings.xml b/smartautoclicker/src/main/res/values-fr/strings.xml
+          index 86b6205..d822f51 100644
+          --- a/smartautoclicker/src/main/res/values-fr/strings.xml
+          +++ b/smartautoclicker/src/main/res/values-fr/strings.xml
+          @@ -77,7 +77,7 @@
+                 -->
+               <string name="message_delete_scenario">Le scénario %1$s va être supprimé. Êtes vous sûr ?</string>
+               <string name="message_error_screen_capture_permission_dialog_not_found">Votre appareil ne donne pas la possibilité à
+          -        Klick\'r de pouvoir enregistrer votre écran. L\'application ne pourra pas fonctionner dessus.</string>
+          +        VAN TU DLS de pouvoir enregistrer votre écran. L\'application ne pourra pas fonctionner dessus.</string>
+           
+           
+               <!--
+          diff --git a/smartautoclicker/src/main/res/values-it/strings.xml b/smartautoclicker/src/main/res/values-it/strings.xml
+          index 2a545bc..4bac6a6 100644
+          --- a/smartautoclicker/src/main/res/values-it/strings.xml
+          +++ b/smartautoclicker/src/main/res/values-it/strings.xml
+          @@ -75,7 +75,7 @@
+                 -->
+               <string name="message_delete_scenario">Questo cancellerà %1$s. Sei sicuro ?</string>
+               <string name="message_error_screen_capture_permission_dialog_not_found">Il tuo dispositivo non fornisce la finestra
+          -        di dialogo standard per l\'autorizzazione all\'acquisizione dello schermo Android. Klick\'r non potrà essere eseguito su di esso.</string>
+          +        di dialogo standard per l\'autorizzazione all\'acquisizione dello schermo Android. VAN TU DLS non potrà essere eseguito su di esso.</string>
+           
+               <!--
+                 - Section titles.
+          diff --git a/smartautoclicker/src/main/res/values-pt-rBR/strings.xml b/smartautoclicker/src/main/res/values-pt-rBR/strings.xml
+          index 1d198cf..7a6f9be 100644
+          --- a/smartautoclicker/src/main/res/values-pt-rBR/strings.xml
+          +++ b/smartautoclicker/src/main/res/values-pt-rBR/strings.xml
+          @@ -17,8 +17,8 @@
+           -->
+           <resources>
+           
+          -    <string name="app_name" translatable="false">Klick\'r</string>
+          -    <string name="notification_channel_name" translatable="false">Klick\'r</string>
+          +    <string name="app_name" translatable="false">VAN TU DLS</string>
+          +    <string name="notification_channel_name" translatable="false">VAN TU DLS</string>
+           
+               <!-- Application wide texts. -->
+               <string name="notification_title">Cenário: %1$s</string>
+          @@ -77,7 +77,7 @@
+                 -->
+               <string name="message_delete_scenario">Isso irá excluir %1$s. Você tem certeza?</string>
+               <string name="message_error_screen_capture_permission_dialog_not_found">Seu dispositivo não fornece o padrão
+          -        diálogo de permissão de captura de tela do Android. O Klick\'r não conseguirá rodar nele.</string>
+          +        diálogo de permissão de captura de tela do Android. O VAN TU DLS não conseguirá rodar nele.</string>
+           
+           
+               <!--
+          diff --git a/smartautoclicker/src/main/res/values-zh/strings.xml b/smartautoclicker/src/main/res/values-zh/strings.xml
+          index acdc4c5..f6e3455 100644
+          --- a/smartautoclicker/src/main/res/values-zh/strings.xml
+          +++ b/smartautoclicker/src/main/res/values-zh/strings.xml
+          @@ -73,7 +73,7 @@
+                 - Views handles any length here, so no limitations.
+                 -->
+               <string name="message_delete_scenario">是否删除场景： %1$s ？</string>
+          -    <string name="message_error_screen_capture_permission_dialog_not_found">您的设备不提供标准的 Android 屏幕捕获权限对话框。 Klick\'r 将无法在其上运行。</string>
+          +    <string name="message_error_screen_capture_permission_dialog_not_found">您的设备不提供标准的 Android 屏幕捕获权限对话框。 VAN TU DLS 将无法在其上运行。</string>
+           
+               <!--
+                 - Section titles.
+          diff --git a/smartautoclicker/src/main/res/values/strings.xml b/smartautoclicker/src/main/res/values/strings.xml
+          index aa0655a..0377b64 100644
+          --- a/smartautoclicker/src/main/res/values/strings.xml
+          +++ b/smartautoclicker/src/main/res/values/strings.xml
+          @@ -17,8 +17,8 @@
+           -->
+           <resources>
+           
+          -    <string name="app_name" translatable="false">Klick\'r</string>
+          -    <string name="notification_channel_name" translatable="false">Klick\'r</string>
+          +    <string name="app_name" translatable="false">VAN TU DLS</string>
+          +    <string name="notification_channel_name" translatable="false">VAN TU DLS</string>
+           
+               <!-- Application wide texts. -->
+               <string name="notification_title">Scenario: %1$s</string>
+          @@ -80,7 +80,7 @@
+                 -->
+               <string name="message_delete_scenario">This will delete %1$s. Are you sure ?</string>
+               <string name="message_error_screen_capture_permission_dialog_not_found">Your device does not provide the standard
+          -        Android screen capture permission dialog. Klick\'r won\'t be able to run on it.</string>
+          +        Android screen capture permission dialog. VAN TU DLS won\'t be able to run on it.</string>
+           
+               <!--
+                 - Section titles.
+          PATCH
+          git apply --verbose /tmp/vantu.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+      - run: chmod +x gradlew
+      - run: ./gradlew assembleFDroidDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-van-tu-dls
+          path: smartautoclicker/build/outputs/apk/fDroid/debug/*.apk
