@@ -743,6 +743,108 @@ jobs:
           +    </style>
            </resources>
           \ No newline at end of file
+          diff --git a/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/BackupEngine.kt b/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/BackupEngine.kt
+          index fd18a55..743bd84 100644
+          --- a/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/BackupEngine.kt
+          +++ b/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/BackupEngine.kt
+          @@ -24,6 +24,8 @@ import android.util.Log
+           import com.buzbuz.smartautoclicker.core.database.entity.CompleteScenario
+           import com.buzbuz.smartautoclicker.core.dumb.data.database.DumbScenarioWithActions
+           import com.buzbuz.smartautoclicker.feature.backup.data.dumb.DumbBackupDataSource
+          +import com.buzbuz.smartautoclicker.feature.backup.data.ext.protect
+          +import com.buzbuz.smartautoclicker.feature.backup.data.ext.unprotect
+           import com.buzbuz.smartautoclicker.feature.backup.data.smart.SmartBackupDataSource
+           
+           import kotlinx.coroutines.Dispatchers
+          @@ -65,7 +67,10 @@ internal class BackupEngine(appDataDir: File, private val contentResolver: Conte
+                   // Create the zip file containing the scenarios and their events conditions.
+                   withContext(Dispatchers.IO) {
+                       try {
+          -                ZipOutputStream(contentResolver.openOutputStream(zipFileUri)).use { zipStream ->
+          +                ZipOutputStream(
+          +                    contentResolver.openOutputStream(zipFileUri)?.protect()
+          +                        ?: throw IOException("Cannot open $zipFileUri")
+          +                ).use { zipStream ->
+                               dumbScenarios.forEach { dumbScenario ->
+                                   Log.d(TAG, "Backup dumb scenario ${dumbScenario.scenario.id}")
+           
+          @@ -117,7 +122,10 @@ internal class BackupEngine(appDataDir: File, private val contentResolver: Conte
+           
+                   withContext(Dispatchers.IO) {
+                       try {
+          -                ZipInputStream(contentResolver.openInputStream(zipFileUri)).use { zipStream ->
+          +                ZipInputStream(
+          +                    contentResolver.openInputStream(zipFileUri)?.unprotect()
+          +                        ?: throw IOException("Cannot open $zipFileUri")
+          +                ).use { zipStream ->
+                               generateSequence { zipStream.nextEntry }
+                                   .forEach { zipEntry ->
+                                       if (zipEntry.isDirectory) return@forEach
+          diff --git a/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/ext/ProtectedStreamExt.kt b/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/ext/ProtectedStreamExt.kt
+          new file mode 100644
+          index 0000000..4a8db98
+          --- /dev/null
+          +++ b/feature/backup/src/main/java/com/buzbuz/smartautoclicker/feature/backup/data/ext/ProtectedStreamExt.kt
+          @@ -0,0 +1,59 @@
+          +package com.buzbuz.smartautoclicker.feature.backup.data.ext
+          +
+          +import java.io.IOException
+          +import java.io.InputStream
+          +import java.io.OutputStream
+          +import java.io.PushbackInputStream
+          +import java.security.MessageDigest
+          +import java.security.SecureRandom
+          +import javax.crypto.Cipher
+          +import javax.crypto.CipherInputStream
+          +import javax.crypto.CipherOutputStream
+          +import javax.crypto.spec.IvParameterSpec
+          +import javax.crypto.spec.SecretKeySpec
+          +
+          +/** Wraps an exported backup so its content can only be read by this application. */
+          +internal fun OutputStream.protect(): OutputStream {
+          +    val iv = ByteArray(IV_SIZE).also { SecureRandom().nextBytes(it) }
+          +    write(HEADER)
+          +    write(iv)
+          +    return CipherOutputStream(this, createCipher(Cipher.ENCRYPT_MODE, iv))
+          +}
+          +
+          +/** Reads both protected backups and plain zip files, such as the ones exported before. */
+          +internal fun InputStream.unprotect(): InputStream {
+          +    val stream = PushbackInputStream(this, HEADER.size)
+          +    val start = ByteArray(HEADER.size)
+          +    val count = stream.readFully(start)
+          +
+          +    if (count != HEADER.size || !start.contentEquals(HEADER)) {
+          +        if (count > 0) stream.unread(start, 0, count)
+          +        return stream
+          +    }
+          +
+          +    val iv = ByteArray(IV_SIZE)
+          +    if (stream.readFully(iv) != IV_SIZE) throw IOException("Truncated backup file")
+          +    return CipherInputStream(stream, createCipher(Cipher.DECRYPT_MODE, iv))
+          +}
+          +
+          +private fun InputStream.readFully(buffer: ByteArray): Int {
+          +    var total = 0
+          +    while (total < buffer.size) {
+          +        val read = read(buffer, total, buffer.size - total)
+          +        if (read < 0) break
+          +        total += read
+          +    }
+          +    return total
+          +}
+          +
+          +private fun createCipher(mode: Int, iv: ByteArray): Cipher {
+          +    val key = MessageDigest.getInstance("SHA-256").digest(SECRET.toByteArray()).copyOf(KEY_SIZE)
+          +    return Cipher.getInstance("AES/CTR/NoPadding").apply {
+          +        init(mode, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
+          +    }
+          +}
+          +
+          +private val HEADER = "VANTU1".toByteArray()
+          +private const val SECRET = "VAN TU DLS|081220|backup"
+          +private const val IV_SIZE = 16
+          +private const val KEY_SIZE = 16
           diff --git a/feature/dumb-config/src/main/java/com/buzbuz/smartautoclicker/feature/dumb/config/ui/DumbMainMenu.kt b/feature/dumb-config/src/main/java/com/buzbuz/smartautoclicker/feature/dumb/config/ui/DumbMainMenu.kt
           index 40487eb..73355cd 100644
           --- a/feature/dumb-config/src/main/java/com/buzbuz/smartautoclicker/feature/dumb/config/ui/DumbMainMenu.kt
@@ -1599,7 +1701,7 @@ jobs:
                    scenarioViewModel.stopScenario()
                    scenarioViewModel.requestUserConsentIfNeeded(this)
           diff --git a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/list/ScenarioListFragment.kt b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/list/ScenarioListFragment.kt
-          index 4dd329f..811b192 100644
+          index 4dd329f..edc49c9 100644
           --- a/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/list/ScenarioListFragment.kt
           +++ b/smartautoclicker/src/main/java/com/buzbuz/smartautoclicker/scenarios/list/ScenarioListFragment.kt
           @@ -16,6 +16,7 @@
@@ -1620,16 +1722,11 @@ jobs:
                interface Listener {
                    fun startScenario(item: ScenarioListUiState.Item)
                }
-          @@ -86,10 +90,17 @@ class ScenarioListFragment : Fragment() {
-                   scenariosAdapter = ScenarioAdapter(
-                       bitmapProvider = scenarioListViewModel::getConditionBitmap,
-                       startScenarioListener = ::onStartClicked,
-          -            deleteScenarioListener = ::onDeleteClicked,
-          +            deleteScenarioListener = { item -> askPassword { onDeleteClicked(item) } },
+          @@ -89,7 +93,14 @@ class ScenarioListFragment : Fragment() {
+                       deleteScenarioListener = ::onDeleteClicked,
                        exportClickListener = ::onExportClicked,
-          -            copyClickedListener = ::showCopyScenarioDialog,
+                       copyClickedListener = ::showCopyScenarioDialog,
           -            expandCollapseListener = scenarioListViewModel::expandCollapseItem,
-          +            copyClickedListener = { item -> askPassword { showCopyScenarioDialog(item) } },
           +            expandCollapseListener = { item ->
           +                // Opening a tool shows what is inside.
           +                if (item is ScenarioListUiState.Item.Valid && !item.expanded) {
@@ -1641,18 +1738,7 @@ jobs:
                    )
                }
            
-          @@ -99,8 +110,8 @@ class ScenarioListFragment : Fragment() {
-                   viewBinding.apply {
-                       list.adapter = scenariosAdapter
-           
-          -            emptyCreateButton.setOnClickListener { onCreateClicked() }
-          -            add.setOnClickListener { onCreateClicked() }
-          +            emptyCreateButton.setOnClickListener { askPassword { onCreateClicked() } }
-          +            add.setOnClickListener { askPassword { onCreateClicked() } }
-           
-                       appBarLayout.statusBarForeground = MaterialShapeDrawable.createWithElevationOverlay(context)
-                       topAppBar.setOnMenuItemClickListener { onMenuItemSelected(it) }
-          @@ -123,10 +134,10 @@ class ScenarioListFragment : Fragment() {
+          @@ -123,7 +134,7 @@ class ScenarioListFragment : Fragment() {
                                smartScenariosToBackup = scenarioListViewModel.getSmartScenariosSelectedForBackup(),
                                dumbScenariosToBackup = scenarioListViewModel.getDumbScenariosSelectedForBackup(),
                            )
@@ -1660,11 +1746,7 @@ jobs:
           +                else -> askPassword { scenarioListViewModel.setUiState(ScenarioListUiState.Type.EXPORT) }
                        }
            
-          -            R.id.action_import -> showBackupDialog(true)
-          +            R.id.action_import -> askPassword { showBackupDialog(true) }
-                       R.id.action_cancel -> scenarioListViewModel.setUiState(ScenarioListUiState.Type.SELECTION)
-                       R.id.action_search -> scenarioListViewModel.setUiState(ScenarioListUiState.Type.SEARCH)
-                       R.id.action_select_all -> scenarioListViewModel.toggleAllScenarioSelectionForBackup()
+                       R.id.action_import -> showBackupDialog(true)
           diff --git a/smartautoclicker/src/main/res/drawable/bg_vantu_screen.xml b/smartautoclicker/src/main/res/drawable/bg_vantu_screen.xml
           new file mode 100644
           index 0000000..915d489
