@@ -300,7 +300,7 @@ jobs:
           +        val isTouch = action !is DumbAction.DumbPause
           +        if (isGroupOpen && isTouch && groups.last().size < 10) groups.last().add(action)
           +        else groups.add(mutableListOf(action))
-          +        isGroupOpen = isTouch && action.name.trimEnd().endsWith("+")
+          +        isGroupOpen = isTouch && action.name?.trimEnd()?.endsWith("+") == true
           +    }
           +
           +    return groups
