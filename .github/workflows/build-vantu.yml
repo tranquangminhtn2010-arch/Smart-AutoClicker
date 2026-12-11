@@ -1,4 +1,5 @@
-name: Build VAN TU DLS
+# BAN 2 (11/12): nhap file khong hoi mat khau, file xuat ra duoc ma hoa
+name: Build VAN TU DLS ban 2
 on:
   workflow_dispatch:
 
